@@ -1,0 +1,279 @@
+Preparación
+Ana ha elegido cara para el lanzamiento de moneda inicial.
+Ana ha ganado el lanzamiento de moneda.
+Ana ha decidido empezar en primer lugar.
+Ana ha robado 7 cartas de la mano inicial.
+
+* 7 cartas robadas.
+• Energía Planta Básica, Órdenes de Jefes, Rellor, Goldeen, Seaking, Pokochos Gemelos, Camilla Nocturna
+Marta ha robado 7 cartas de la mano inicial.
+* 7 cartas robadas.
+Ana ha puesto en juego a Goldeen en el Puesto Activo.
+Ana ha puesto en juego a Rellor en la Banca.
+Marta ha puesto en juego a Zorua de N en el Puesto Activo.
+
+Turno de Ana
+Ana ha robado Applin.
+Ana ha puesto en juego a Applin en la Banca.
+Ana ha jugado Pokochos Gemelos.
+
+* Ana ha robado 2 cartas y las ha puesto en juego en la Banca.
+• Grookey, Applin
+* Ana ha barajado su baraja.
+Ana ha unido Energía Planta Básica al Goldeen en el Puesto Activo.
+Ana ha terminado su turno.
+
+Turno de Marta
+Marta ha robado una carta.
+Marta ha puesto en juego a Darumaka de N en la Banca.
+Marta ha puesto en juego la carta de Estadio Palacio de N.
+Marta ha jugado Determinación de Lylia.
+
+* Marta ha puesto 4 cartas en su baraja y ha barajado todas las cartas.
+* Marta ha robado 8 cartas.
+Marta ha puesto en juego a Zorua de N en la Banca.
+Marta ha puesto en juego a Fezandipiti ex en la Banca.
+Marta ha jugado Pokochos Gemelos.
+* Marta ha robado 2 cartas y las ha puesto en juego en la Banca.
+• Zorua de N, Zorua de N
+* Marta ha barajado su baraja.
+Marta ha terminado su turno.
+
+Turno de Ana
+Ana ha robado Ultra Ball.
+Ana ha hecho que el Goldeen del Puesto Activo evolucione a Seaking.
+Ana ha jugado Ultra Ball.
+
+* Ana ha descartado 2 cartas.
+• Órdenes de Jefes, Camilla Nocturna
+* Ana ha robado Thwackey.
+* Ana ha barajado su baraja.
+Ana ha hecho que el Grookey en Banca evolucione a Thwackey.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+* Ana ha robado Determinación de Lylia.
+* Ana ha barajado su baraja.
+Ana ha jugado Determinación de Lylia.
+* Ana ha robado 8 cartas.
+• Pokétableta, Ultra Ball, Bosque Vitalidad, Rabsca, Determinación de Lylia, Grookey, Pokétableta, Caja Secreta
+Ana ha puesto en juego la carta de Estadio Bosque Vitalidad.
+* Marta ha descartado Palacio de N.
+Ana ha puesto en juego a Grookey en la Banca.
+Ana ha jugado Pokétableta.
+* Ana ha robado Thwackey.
+* Ana ha barajado su baraja.
+Ana ha hecho que el Grookey en Banca evolucione a Thwackey.
+Ana ha hecho que el Rellor en Banca evolucione a Rabsca.
+Ana ha jugado Pokétableta.
+* Ana ha robado Dipplin.
+* Ana ha barajado su baraja.
+Ana ha hecho que el Applin en Banca evolucione a Dipplin.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+* Ana ha robado Cambio.
+* Ana ha barajado su baraja.
+El Seaking de Ana ha infligido 60 puntos de daño usando Robo Rápido contra el Zorua de N de Marta.
+* Ana ha robado 2 cartas.
+• Energía Planta Básica, Globo Helio
+
+Turno de Marta
+Marta ha robado una carta.
+Marta ha hecho que el Zorua de N en Banca evolucione a Zoroark ex de N.
+Marta ha jugado Pokétableta.
+
+* Marta ha robado Zekrom de N.
+* Marta ha barajado su baraja.
+El Zoroark ex de N de Marta ha usado Intercambiar.
+* Marta ha descartado Ultra Ball.
+* Marta ha robado 2 cartas.
+Marta ha jugado Mirtilo.
+* Marta ha robado 3 cartas.
+• Pecharunt ex, Meowth ex, Zoroark ex de N
+* Marta ha barajado su baraja.
+Marta ha hecho que el Zorua de N en Banca evolucione a Zoroark ex de N.
+El Zoroark ex de N de Marta ha usado Intercambiar.
+* Marta ha descartado Determinación de Lylia.
+* Marta ha robado 2 cartas.
+Marta ha unido Energía Oscura Básica al Zoroark ex de N en la Banca.
+Marta ha terminado su turno.
+
+Turno de Ana
+Ana ha robado Determinación de Lylia.
+Ana ha unido Energía Planta Básica al Dipplin en la Banca.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+
+* Ana ha robado Recinto del Festival.
+* Ana ha barajado su baraja.
+Ana ha puesto en juego la carta de Estadio Recinto del Festival.
+* Ana ha descartado Bosque Vitalidad.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+* Ana ha robado Pokétableta.
+* Ana ha barajado su baraja.
+Ana ha jugado Caja Secreta.
+* Ana ha descartado 3 cartas.
+• Pokétableta, Ultra Ball, Determinación de Lylia
+* Ana ha robado 4 cartas.
+• Camilla Nocturna, Pulsera Osada, Órdenes de Jefes, Recinto del Festival
+* Ana ha barajado su baraja.
+Ana ha retirado a Seaking a la Banca.
+* Se ha descartado Energía Planta Básica del Seaking de Ana.
+El Dipplin de Ana pasa a estar en el Puesto Activo.
+Ana ha unido Pulsera Osada al Dipplin en el Puesto Activo.
+Ana ha jugado Órdenes de Jefes.
+* El Fezandipiti ex de Marta se ha intercambiado con el Zorua de N de Marta y pasa a ser el Pokémon Activo.
+El Fezandipiti ex de Marta pasa a estar en el Puesto Activo.
+Ana ha unido Globo Helio al Thwackey en la Banca.
+El Dipplin de Ana ha infligido 130 puntos de daño usando Hacer la Ola contra el Fezandipiti ex de Marta.
+* Resumen del daño:
+• Pulsera Osada (Herramienta Pokémon): 30 puntos de daño
+• 5 Pokémon en Banca: 100 puntos de daño
+
+El Dipplin de Ana ha usado Líder del Festival.
+
+* Resumen del daño:
+• Pulsera Osada (Herramienta Pokémon): 30 puntos de daño
+• 5 Pokémon en Banca: 100 puntos de daño
+* El Dipplin de Ana ha infligido 130 puntos de daño usando Hacer la Ola contra el Fezandipiti ex de Marta.
+* Ana ha elegido Hacer la Ola
+¡El Fezandipiti ex de Marta ha quedado Fuera de Combate!
+Ana ha cogido 2 cartas de Premio.
+Se ha añadido Globo Helio a la mano de Ana.
+Se ha añadido Shaymin a la mano de Ana.
+El Zoroark ex de N de Marta pasa a estar en el Puesto Activo.
+
+Turno de Marta
+Marta ha robado una carta.
+Marta ha jugado Camilla Nocturna.
+
+* Marta ha movido Fezandipiti ex de Marta a su mano.
+Marta ha puesto en juego a Fezandipiti ex en la Banca.
+El Fezandipiti ex de Marta ha usado Giro de Guion.
+* Marta ha robado 3 cartas.
+El Zoroark ex de N de Marta ha usado Intercambiar.
+* Marta ha descartado Pokochos Gemelos.
+* Marta ha robado 2 cartas.
+Marta ha hecho que el Zorua de N en Banca evolucione a Zoroark ex de N.
+Marta ha unido Energía Oscura Básica al Zoroark ex de N en el Puesto Activo.
+Marta ha unido Capa de Héroes al Zoroark ex de N en el Puesto Activo.
+El Zoroark ex de N de Marta ha usado Intercambiar.
+* Marta ha descartado Juez.
+* Marta ha robado 2 cartas.
+El Zoroark ex de N de Marta ha usado Intercambiar.
+* Marta ha descartado Energía Oscura Básica.
+* Marta ha robado 2 cartas.
+Marta ha jugado Determinación de Lylia.
+* Marta ha puesto 9 cartas en su baraja y ha barajado todas las cartas.
+* Marta ha robado 8 cartas.
+Marta ha hecho que el Darumaka de N en Banca evolucione a Darmanitan de N.
+El Zoroark ex de N de Marta ha infligido 90 puntos de daño usando Bromista Nocturno contra el Dipplin de Ana.
+* Marta ha elegido Cañón Flamígero
+* Se han descartado 2 cartas del Zoroark ex de N de Marta.
+• Energía Oscura Básica, Energía Oscura Básica
+El Rabsca de Ana ha usado Escudo Esférico.
+* Los efectos de Bromista Nocturno no han afectado a Rabsca.
+¡El Dipplin de Ana ha quedado Fuera de Combate!
+* Se han descartado 3 cartas del Dipplin de Ana.
+• Energía Planta Básica, Applin, Pulsera Osada
+Marta ha cogido una carta de Premio.
+Se ha añadido Una carta a la mano de Marta.
+El Applin de Ana pasa a estar en el Puesto Activo.
+
+Turno de Ana
+Ana ha robado Goldeen.
+Ana ha jugado Camilla Nocturna.
+
+* Ana ha movido Dipplin de Ana a su mano.
+Ana ha hecho que el Applin del Puesto Activo evolucione a Dipplin.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+* Ana ha robado Energía Planta Creciente.
+* Ana ha barajado su baraja.
+Ana ha unido Energía Planta Creciente al Dipplin en el Puesto Activo.
+Ana ha unido Globo Helio al Thwackey en la Banca.
+Ana ha jugado Determinación de Lylia.
+* Ana ha puesto 4 cartas en su baraja y ha barajado todas las cartas.
+• Cambio, Recinto del Festival, Shaymin, Goldeen
+* Ana ha robado 6 cartas.
+• Applin, Ceniza Sagrada, Grookey, Ultra Ball, Pokochos Gemelos, Combate Final de Gladio
+Ana ha puesto en juego a Applin en la Banca.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+* Ana ha robado Dipplin.
+* Ana ha barajado su baraja.
+El Dipplin de Ana ha infligido 200 puntos de daño usando Hacer la Ola contra el Zoroark ex de N de Marta. El Zoroark ex de N de Marta ha recibido 100 puntos de daño más por su Debilidad al tipo Planta.
+* Resumen del daño:
+• 5 Pokémon en Banca: 100 puntos de daño
+• Debilidad al tipo Planta: 100 puntos de daño
+
+El Dipplin de Ana ha usado Líder del Festival.
+
+* Resumen del daño:
+• 5 Pokémon en Banca: 100 puntos de daño
+• Debilidad al tipo Planta: 100 puntos de daño
+* El Dipplin de Ana ha infligido 200 puntos de daño usando Hacer la Ola contra el Zoroark ex de N de Marta. El Zoroark ex de N de Marta ha recibido 100 puntos de daño más por su Debilidad al tipo Planta.
+* Ana ha elegido Hacer la Ola
+¡El Zoroark ex de N de Marta ha quedado Fuera de Combate!
+* Se han descartado 2 cartas del Zoroark ex de N de Marta.
+• Zorua de N, Capa de Héroes
+Ana ha cogido 2 cartas de Premio.
+Se ha añadido Recinto del Festival a la mano de Ana.
+Se ha añadido Energía Planta Básica a la mano de Ana.
+El Zoroark ex de N de Marta pasa a estar en el Puesto Activo.
+
+Turno de Marta
+Marta ha robado una carta.
+Marta ha unido Energía Oscura Básica al Zoroark ex de N en el Puesto Activo.
+Marta ha jugado Más PP de N.
+
+* Marta ha unido Energía Oscura Básica al Zoroark ex de N en la Banca.
+Marta ha jugado Artes Secretas de Sachiko.
+* Marta ha unido Energía Oscura Básica al Zoroark ex de N en la Banca.
+* Marta ha unido Energía Oscura Básica al Zoroark ex de N en el Puesto Activo.
+* Marta ha barajado su baraja.
+Se ha activado Recinto del Festival.
+* Zoroark ex de N no puede verse afectado por las Condiciones Especiales.
+Marta ha jugado Ultra Ball.
+* Marta ha descartado 2 cartas.
+• Mochi Cadena, Más PP de N
+* Marta ha robado Zekrom de N.
+* Marta ha barajado su baraja.
+Marta ha puesto en juego a Zekrom de N en la Banca.
+El Fezandipiti ex de Marta ha usado Giro de Guion.
+* Marta ha robado 3 cartas.
+El Zoroark ex de N de Marta ha infligido 250 puntos de daño usando Bromista Nocturno contra el Dipplin de Ana.
+* Marta ha elegido Furia Trueno
+¡El Dipplin de Ana ha quedado Fuera de Combate!
+* Se han descartado 2 cartas del Dipplin de Ana.
+• Energía Planta Creciente, Applin
+Marta ha cogido una carta de Premio.
+Se ha añadido Una carta a la mano de Marta.
+El Applin de Ana pasa a estar en el Puesto Activo.
+
+Turno de Ana
+Ana ha robado Recinto del Festival.
+Ana ha hecho que el Applin del Puesto Activo evolucione a Dipplin.
+Ana ha puesto en juego a Grookey en la Banca.
+Ana ha unido Energía Planta Básica al Dipplin en el Puesto Activo.
+El Thwackey de Ana ha usado Ritmo Bum Bum.
+
+* Ana ha robado Cass.
+* Ana ha barajado su baraja.
+Ana ha jugado Cass.
+* Ana ha elegido Durante este turno, los ataques usados por tus Pokémon hacen 30 puntos de daño más a los Pokémon &lt;sprite name=&#34;ex_lower_atk&#34; tint=1&gt; y Pokémon &lt;sprite name=&#34;v_atk&#34; tint=1&gt; Activos de tu rival.
+El Dipplin de Ana ha infligido 260 puntos de daño usando Hacer la Ola contra el Zoroark ex de N de Marta. El Zoroark ex de N de Marta ha recibido 130 puntos de daño más por su Debilidad al tipo Planta.
+* Resumen del daño:
+• Cass (Partidario): 30 puntos de daño
+• 5 Pokémon en Banca: 100 puntos de daño
+• Debilidad al tipo Planta: 130 puntos de daño
+
+El Dipplin de Ana ha usado Líder del Festival.
+
+* Resumen del daño:
+• Cass (Partidario): 30 puntos de daño
+• 5 Pokémon en Banca: 100 puntos de daño
+• Debilidad al tipo Planta: 130 puntos de daño
+* El Dipplin de Ana ha infligido 260 puntos de daño usando Hacer la Ola contra el Zoroark ex de N de Marta. El Zoroark ex de N de Marta ha recibido 130 puntos de daño más por su Debilidad al tipo Planta.
+* Ana ha elegido Hacer la Ola
+¡El Zoroark ex de N de Marta ha quedado Fuera de Combate!
+* Se han descartado 3 cartas del Zoroark ex de N de Marta.
+• Energía Oscura Básica, Energía Oscura Básica, Zorua de N
+Ana ha cogido 2 cartas de Premio.
+Se ha añadido Thwackey a la mano de Ana.
+Se ha añadido Energía Planta Creciente a la mano de Ana.
+Todas las cartas de Premio cogidas. Ana ha ganado.
