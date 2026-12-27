@@ -1,5 +1,6 @@
 // ANIMAR: mueve las piezas de un estado al siguiente. Nunca decide el tablero: al acabar o al
 // interrumpirse, el visor pinta el estado exacto que ha calculado estado.js.
+import { tx } from './idiomas.js';
 import { mini, grande, orbe, datos, esEnergia } from './cartas.js';
 
 export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
@@ -78,11 +79,15 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
   async function efecto(ev, k, previo, paso) {
     const Z = z => rect(zona(ev.j, z)), el = paso.uid ? pk(paso.uid) : null, repintar = () => pintar(k);
     switch (ev.tipo) {
-      case 'turno': repintar(); return cartel(`Turno ${ev.turno}: ${ev.j}`, `de-${lado(ev.j)}`, 1150);
+      case 'turno': repintar(); return cartel(tx('Turno {0}: {1}', ev.turno, ev.j), `de-${lado(ev.j)}`, 1150);
       case 'manoInicial': await varias(ev.n, ev.cartas, Z('mazo'), Z('mano')); return repintar();
       case 'robar': await varias(ev.n, ev.cartas, Z('mazo'), Z('mano')); return repintar();
-      case 'mulligan': await varias(7, null, Z('mano'), Z('mazo')); repintar(); return cartel('Mulligan');
-      case 'devolverMano': case 'manoAlMazo': sacar(ev.j, ev.cartas); await varias(ev.n, ev.cartas, Z('mano'), Z('mazo')); return repintar();
+      case 'mulligan': await varias(7, null, Z('mano'), Z('mazo')); repintar(); return cartel(tx('Mulligan'));
+      case 'devolverMano': case 'manoAlMazo': {
+        const antes = previo?.estado.jugadores[ev.j].descartes.length, deDescartes = antes > paso.estado.jugadores[ev.j].descartes.length;   // Ceniza Sagrada
+        if (!deDescartes) sacar(ev.j, ev.cartas);
+        await varias(ev.n, ev.cartas, Z(deDescartes ? 'descartes' : 'mano'), Z('mazo')); return repintar();
+      }
       case 'barajar': return mover(zona(ev.j, 'mazo'), [0, -9, 8, -6, 5, 0].map(r => ({ transform: `rotate(${r}deg) translateX(${r * .6}px)` })), 380);
       case 'poner': return deslizar(k, Z('mano'));
       case 'robarABanca': return deslizar(k, Z('mazo'));
@@ -92,7 +97,7 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
         if (!deEstadio) { sacar(ev.j, ev.cartas); await varias(ev.n, ev.cartas, Z('mano'), Z('descartes')); }
         return repintar();
       }
-      case 'recuperar': await volar(mini(ev.carta), Z('descartes'), Z('mano'), { ms: 520 }); return repintar();
+      case 'recuperar': await volar(mini(ev.carta), el ? rect(el) : Z('descartes'), Z('mano'), { ms: 520 }); return repintar();
       case 'jugar': if (previo?.estado.estadio?.carta === ev.carta) return mover(document.getElementById('estadio'), [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 460);
         sacar(ev.j, [ev.carta]); await ensenar(ev.carta, Z('mano'), Z('descartes')); return repintar();
       case 'estadio': sacar(ev.j, [ev.carta]); await ensenar(ev.carta, Z('mano'), rect(document.getElementById('estadio'))); repintar(); return onda(rect(document.getElementById('estadio')), 'entrenador');
@@ -126,10 +131,11 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
         await Promise.all([golpe, temblar(el), rotulo(rect(el), `−${ev.dano}`, 'golpe', 950)]);
         at.style.zIndex = ''; return;
       }
+      case 'curar': repintar(); return el && rotulo(rect(el), `+${ev.n}`, 'golpe cura', 900);
       case 'contadores': repintar(); if (!el) return; return Promise.all([temblar(el, 5), rotulo(rect(el), `−${ev.n * 10}`, 'golpe', 800)]);
       case 'ko': {
         if (el) {
-          const r = rect(el); rotulo(r, 'Fuera de Combate', 'ko', 1100);
+          const r = rect(el); rotulo(r, tx('Fuera de Combate'), 'ko', 1100);
           await mover(el, [{ filter: 'none', transform: 'none', opacity: 1 }, { filter: 'grayscale(1) brightness(1.5)', transform: 'scale(1.05)', opacity: 1, offset: .3 }, { filter: 'grayscale(1)', transform: 'translateY(26px) rotate(7deg) scale(.7)', opacity: 0 }], 900);
           pintar(k); return volar(mini(ev.pokemon), r, Z('descartes'), { ms: 380 });
         }
@@ -141,8 +147,8 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
       }
       case 'premio': await varias(ev.n, null, Z('premios'), Z('mano'), { ms: 640, s0: .7 }); return repintar();
       case 'cartaPremio': repintar(); return ev.carta ? rotulo(Z('mano'), ev.carta, 'habilidad', 700) : undefined;
-      case 'moneda': return cartel(ev.resultado === 'cara' ? 'Moneda: cara' : 'Moneda: cruz', 'moneda', 1100);
-      case 'victoria': repintar(); for (let n = 0; n < 5; n++) setTimeout(() => !ficha?.fin && chispas(Z('activo'), ['planta', 'fuego', 'agua', 'rayo', 'psiquico'][n], 18, 260), n * 130 / vel()); return cartel(`Gana ${ev.j}`, 'gana', 2000);
+      case 'moneda': return cartel(ev.resultado === 'cara' ? tx('Moneda: cara') : tx('Moneda: cruz'), 'moneda', 1100);
+      case 'victoria': repintar(); for (let n = 0; n < 5; n++) setTimeout(() => !ficha?.fin && chispas(Z('activo'), ['planta', 'fuego', 'agua', 'rayo', 'psiquico'][n], 18, 260), n * 130 / vel()); return cartel(tx('Gana {0}', ev.j), 'gana', 2000);
       default: return repintar();
     }
   }

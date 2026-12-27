@@ -1,5 +1,6 @@
 // ARCHIVOS: leer y descargar partidas en .txt. El archivo es el historial tal cual, sin nada añadido.
 // Cada historial empieza por la línea «Preparación», así que un texto puede traer varios seguidos.
+import { tx } from './idiomas.js';
 export function separar(texto) {
   const t = String(texto).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
   return t.split(/^(?=[ \t]*Preparación[ \t]*$)/m).map(x => x.trim()).filter(Boolean);
@@ -13,7 +14,7 @@ export async function abrirArchivo(f) {
 }
 export function nombreDe(p) {
   const f = new Date(p.creada), dia = isNaN(f) ? '' : `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')} `;
-  return `${dia}${p.yo} contra ${p.rival}`.replace(/[\\/:*?"<>|]/g, '_') + '.txt';
+  return `${dia}${tx('{0} contra {1}', p.yo, p.rival)}`.replace(/[\\/:*?"<>|]/g, '_') + '.txt';
 }
 // Copia de seguridad: todas las partidas con sus notas en un solo archivo
 export const hacerCopia = l => JSON.stringify({ simulador: 'copia', version: 1, partidas: l.map(([p, texto]) => ({ texto, creada: p.creada ?? '', notas: p.notas ?? {} })) }, null, 1);
@@ -21,7 +22,7 @@ export function leerCopia(t) {
   let d; try { d = JSON.parse(t); } catch { return null; }
   if (d?.simulador !== 'copia' || !Array.isArray(d.partidas)) return null;
   return d.partidas.filter(p => typeof p?.texto === 'string').map(p => ({ texto: p.texto, creada: isNaN(new Date(p.creada)) ? '' : String(p.creada),
-    notas: Object.fromEntries(Object.entries(p.notas && typeof p.notas === 'object' ? p.notas : {}).filter(([l, n]) => /^\d+$/.test(l) && typeof n?.t === 'string' && n.t).map(([l, n]) => [l, { c: ['fallo', 'duda', 'acierto', 'error'].includes(n.c) ? n.c : 'fallo', t: n.t.slice(0, 2000) }])) }));
+    notas: Object.fromEntries(Object.entries(p.notas && typeof p.notas === 'object' ? p.notas : {}).filter(([l, n]) => /^\d+$/.test(l) && typeof n?.t === 'string' && n.t).map(([l, n]) => [l, { c: ['fallo', 'duda', 'acierto', 'error'].includes(n.c) ? n.c : 'fallo', t: n.t.slice(0, 2000), ...(typeof n.j === 'string' ? { j: n.j.slice(0, 400) } : {}), ...(n.ok === true ? { ok: true } : {}) }])) }));
 }
 const permiso = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 const MOTIVO = { declined: '', rate_limited: 'Espera unos segundos y vuelve a exportar.', host_unavailable: 'Esta aplicación no permite descargar archivos. Abre la página en un navegador.' };

@@ -57,6 +57,8 @@ export function calcular(partida) {
     // ¿Va toda la mano al mazo, o solo algunas cartas?
     if (e.tipo === 'manoAlMazo') k.todaLaMano = /ha barajado las cartas de su mano/.test(eventos[i - 1]?.texto ?? '') && eventos[i - 1].j === e.j;
     if (e.tipo === 'descartar' && e.padre !== null && eventos[e.padre].tipo === 'estadio') k.esEstadio = true;
+    // Una carta que cura y devuelve Energías a la mano las quita de ese Pokémon, no de los descartes
+    if (e.tipo === 'recuperar') k.curado = (hijos.get(e.padre) ?? []).find(h => h.tipo === 'curar' && h.j === e.j && h.id < e.id)?.pokemon;
     if (e.tipo === 'contadores') {                           // el texto a veces se equivoca de dueño
       const act = e.padre !== null && eventos[e.padre].tipo === 'activar';
       for (let n = i - 1; act && n >= 0 && eventos[n].tipo !== 'turno'; n--)
@@ -115,7 +117,9 @@ export function calcular(partida) {
       case 'robarABanca': uno(e => { const p = P(e); p.mazo -= ev.n; (ev.cartas ?? []).forEach((c, i) => p.banca.push(nuevo(c, 'p' + ev.id + '.' + i))); }); break;
       case 'robar': uno(e => { P(e).mazo -= ev.n; aMano(e, ev.n, ev.cartas); }); break;
       case 'devolverMano': uno((e, n) => {
-        const p = P(e), total = p.mano.length + p.oculta;
+        const p = P(e), total = p.mano.length + p.oculta, m = [...p.mano], d = [...p.descartes];
+        // Ceniza Sagrada usa la misma frase para cartas que salen de los descartes
+        if (ev.cartas?.length === ev.n && (total !== ev.n || (!p.oculta && !ev.cartas.every(c => quitar(m, c)))) && ev.cartas.every(c => quitar(d, c))) { p.descartes = d; p.mazo += ev.n; return; }
         for (const c of ev.cartas ?? []) deMano(e, n, c);
         if (total !== ev.n) nota(n, 'incoherencia', `${ev.j} devuelve ${ev.n} cartas y la cuenta daba ${total}.`);
         p.mano = []; p.oculta = 0; p.mazo += ev.n;
@@ -138,12 +142,15 @@ export function calcular(partida) {
         if (k.esEstadio) { if (!P(e).descartes.includes(ev.cartas?.[0])) nota(n, 'incoherencia', 'El Estadio descartado no coincide.'); return; }
         for (let i = 0; i < ev.n; i++) { const c = ev.cartas?.[i]; deMano(e, n, c); P(e).descartes.push(c ?? 'Carta desconocida'); }
       }); break;
-      case 'recuperar': uno((e, n) => {
+      case 'curar': elegir(ev.j, ev.pokemon, null, x => (x.dano >= ev.n ? 0 : CHOQUE), x => { x.dano = Math.max(0, x.dano - ev.n); }); break;
+      case 'recuperar': if (k.curado) {
+        elegir(ev.j, k.curado, null, x => (x.unidas.includes(ev.carta) ? 0 : CHOQUE), (x, e, n) => { if (!quitar(x.unidas, ev.carta)) nota(n, 'incoherencia', `${k.curado} no tenía ${ev.carta}.`); P(e).mano.push(ev.carta); });
+      } else uno((e, n) => {
         if (!quitar(P(e).descartes, ev.carta)) nota(n, 'incoherencia', `${ev.carta} no estaba en los descartes.`);
         P(e).mano.push(ev.carta);
       }); break;
       case 'unir': elegir(ev.j, ev.pokemon, ev.zona,
-        x => (!esEnergia(ev.carta) && x.unidas.some(c => !esEnergia(c)) ? RARO : 0),   // una herramienta por Pokémon
+        x => (!esEnergia(ev.carta) && x.unidas.some(c => !esEnergia(c)) ? CHOQUE : 0),   // con una herramienta puesta no cabe otra, así que fue a otro igual
         (x, e, n) => {
           x.unidas.push(ev.carta);
           if (!k.efecto) deMano(e, n, ev.carta);
@@ -182,6 +189,16 @@ export function calcular(partida) {
         }); break;
       case 'descartarUnidas':
         if (k.deKO) { uno(e => P(e).descartes.push(...(ev.cartas ?? []))); break; }
+        // Puede descartar cartas de varios Pokémon iguales a la vez: el texto solo nombra a uno
+        if (ev.cartas?.length > 1) {
+          const e = clonar(e0), ig = enJuego(P(e)).filter(x => x.nombre === ev.pokemon), tocados = new Set();
+          const cabe = ev.cartas.every(c => { const x = ig.find(y => !tocados.has(y) && y.unidas.includes(c)); return x && tocados.add(x) && quitar(x.unidas, c); });
+          if (cabe) {
+            P(e).descartes.push(...ev.cartas);
+            const llevan = enJuego(e0.jugadores[ev.j]).filter(x => x.nombre === ev.pokemon && ev.cartas.some(c => x.unidas.includes(c))).length;
+            sale.push({ e, coste: 0, uid: null, notas: [{ tipo: llevan > tocados.size ? 'dudoso' : 'correccion', linea: ev.linea, texto: `El texto habla de un solo ${ev.pokemon}, pero las cartas descartadas eran de ${tocados.size}.` }] });
+          }
+        }
         elegir(ev.j, ev.pokemon, null,
           (x, z) => { const u = [...x.unidas]; return CHOQUE * (ev.cartas ?? []).filter(c => !quitar(u, c)).length + (x.uid === e0.jugadores[ev.j].retirado || (z === 'activo' && !e0.jugadores[ev.j].retirado) ? 0 : 2); },
           (x, e, n) => { for (const c of ev.cartas ?? []) { if (!quitar(x.unidas, c)) nota(n, 'incoherencia', `${ev.pokemon} no tenía ${c}.`); P(e).descartes.push(c); } }); break;

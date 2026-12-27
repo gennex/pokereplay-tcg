@@ -93,4 +93,4 @@ export function crearAlmacen(alCambiar, alOpciones = () => {}) {
   return A;
 }
 // Una nota borrada queda como texto vacío, y aquí se descarta
-export const notasDe = p => Object.entries(p?.notas ?? {}).filter(([, n]) => n?.t).map(([linea, n]) => ({ linea: +linea, clase: n.c, texto: n.t })).sort((a, b) => a.linea - b.linea);
+export const notasDe = p => Object.entries(p?.notas ?? {}).filter(([, n]) => n?.t).map(([linea, n]) => ({ linea: +linea, clase: n.c, texto: n.t, jugada: n.j ?? '', arreglado: n.ok === true })).sort((a, b) => a.linea - b.linea);

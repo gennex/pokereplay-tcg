@@ -3,7 +3,8 @@
 Pega el historial de Pokémon TCG Live y repasa la partida en un tablero animado, jugada a jugada.
 
 - Funciona en el navegador, sin cuenta ni instalación. Las partidas y las notas se quedan en tu navegador.
-- De momento solo lee historiales en español.
+- Está en versión Alpha: puede tener errores.
+- La web está en español, inglés, japonés y alemán. De momento solo lee historiales en español.
 - La mano del rival, los premios y el orden del mazo salen boca abajo si el historial no los dice.
 
 ## Probarla en tu ordenador

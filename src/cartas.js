@@ -1,4 +1,5 @@
 // CARTAS: datos (tipo, PS, animación) y dibujo de cada carta genérica.
+import { tx } from './idiomas.js';
 export const h = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TIPO = { Planta: 'planta', Fuego: 'fuego', Agua: 'agua', Rayo: 'rayo', 'Psíquico': 'psiquico', 'Psíquica': 'psiquico', Lucha: 'lucha', Oscura: 'oscura', 'Metálica': 'metalica', 'Dragón': 'dragon', Incolora: 'incolora', Hada: 'hada' };
 const TRAZO = {
@@ -61,6 +62,9 @@ export function datos(n) {
 }
 const animacion = n => (quietos && fijas.get(clave(n))) || listas.get(clave(n)) || null;
 const dibujo = n => { const a = animacion(n); return a ? `<img src="${a}" alt="" draggable="false">` : icono(datos(n).clase); };
+// Para el inicio: dibujos sueltos de Pokémon, sin tocar la partida abierta
+export const figura = dibujo;
+export const traerFiguras = nombres => Promise.all([...new Set(nombres.map(clave).filter(Boolean).map(a => PAQ[a]))].map(n => bajar(`pokemon/${n}.json`, listas)));
 export const orbe = c => { const d = datos(c); return `<i class="orbe t-${d.clase}" title="${h(c)}">${icono(d.clase)}</i>`; };
 
 // Lo que va en el hueco del dibujo: el Pokémon, la ilustración de la carta, la bola de energía o un icono
@@ -78,22 +82,23 @@ export function mini(n) {
 }
 export function grande(n) {
   const d = datos(n);
-  return `<span class="grande t-${d.clase} g-${d.grupo.toLowerCase()}"><span class="pie">${RANGO[d.grupo] ?? 'Carta'}</span><span class="nom">${h(n)}</span>${retrato(n, d)}</span>`;
+  return `<span class="grande t-${d.clase} g-${d.grupo.toLowerCase()}"><span class="pie">${tx(RANGO[d.grupo] ?? 'Carta')}</span><span class="nom">${h(n)}</span>${retrato(n, d)}</span>`;
 }
 
 // Carta de un Pokémon en juego. Se conserva el mismo elemento toda la partida para poder moverlo.
 export function crearPokemon(uid) {
   const b = document.createElement('button');
   b.dataset.uid = uid;
-  b.innerHTML = '<span class="nom"></span><span class="pie"></span><span class="arte"></span><span class="bajo"></span><span class="dano"></span><span class="duda">Dudoso</span>';
+  b.innerHTML = '<span class="nom"></span><span class="pie"></span><span class="arte"></span><span class="bajo"></span><span class="dano"></span><span class="duda"></span>';
+  b.lastElementChild.textContent = tx('Dudoso');
   return b;
 }
 const poner = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 export function actualizarPokemon(b, x, { toca, dudoso }) {
   const d = datos(x.nombre), [nom, pie, arte, bajo, dano] = b.children;
   b.className = `carta t-${d.clase}${toca ? ' toca' : ''}${dudoso ? ' dudosa' : ''}`;
-  poner(nom, h(x.nombre)); poner(pie, d.ps ? `${d.ps} PS` : ''); poner(arte, dibujo(x.nombre));
+  poner(nom, h(x.nombre)); poner(pie, d.ps ? tx('{0} PS', d.ps) : ''); poner(arte, dibujo(x.nombre));
   poner(bajo, x.unidas.filter(esEnergia).map(orbe).join('') + x.unidas.filter(c => !esEnergia(c)).map(c => `<em title="${h(c)}">${ilustracion(c) ? `<i class="foto" style="background-image:url(${ilustracion(c)})"></i>` : icono('Herramienta')}<span>${h(c)}</span></em>`).join(''));
   poner(dano, x.dano ? String(x.dano) : '');
-  b.setAttribute('aria-label', [x.nombre, d.tipo && `tipo ${d.tipo}`, x.dano && `${x.dano} de daño`, x.unidas.length && 'lleva ' + x.unidas.join(', '), dudoso && 'dudoso'].filter(Boolean).join(', '));
+  b.setAttribute('aria-label', [x.nombre, d.tipo && tx('tipo {0}', tx(d.tipo)), x.dano && tx('{0} de daño', x.dano), x.unidas.length && tx('lleva {0}', x.unidas.join(', ')), dudoso && tx('Dudoso')].filter(Boolean).join(', '));
 }

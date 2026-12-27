@@ -1,15 +1,18 @@
 // VISOR: dibuja el estado de cada jugada y maneja los controles. No calcula nada de la partida.
 import { leer } from './lector.js';
 import { calcular } from './estado.js';
-import { h, cargarDatos, prepararCartas, datos, mini, ilustracion, pokemonQuietos, crearPokemon, actualizarPokemon } from './cartas.js';
+import { h, cargarDatos, prepararCartas, datos, mini, ilustracion, pokemonQuietos, figura, traerFiguras, crearPokemon, actualizarPokemon } from './cartas.js';
 import { crearAnimador } from './animar.js';
 import { lente } from './cristal.js';
 import { separar, abrirArchivo, nombreDe, descargar, hacerCopia, leerCopia } from './archivos.js';
+import { tx, ponerIdioma, elegir, idioma } from './idiomas.js';
 import { DE_FABRICA, leerOpciones, limpiar, recordar, crearPanel } from './opciones.js';
 import { calcularBalance, pintarBalance } from './balance.js';
+import { prepararApp } from './app.js';
 import { claveDe, crearAlmacen, notasDe } from './almacen.js';
 
 const $ = i => document.getElementById(i);
+const enInicio = () => document.body.classList.contains('enInicio');
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 let P = null, R = null, jugadas = [], i = 0, fuente = '', reproduciendo = false, reloj = null, turnoAnim = 0;
 let opc = leerOpciones();
@@ -32,9 +35,9 @@ function montar() {
   const [rival, yo] = orden(); zonas = {}; fichas = new Map();
   const uno = (j, mio) => {
     const mano = '<div class="mano" data-z="mano"></div>', banca = '<div class="banca" data-z="banca"></div>', activo = '<div class="activo" data-z="activo"></div>';
-    return `<section class="lado ${mio ? 'mio' : 'rival'}" data-j="${h(j)}" aria-label="Lado de ${h(j)}"><div class="info"><h2>${h(j)}</h2><span class="turno">Su turno</span><div class="premios" data-z="premios" role="img">${'<i></i>'.repeat(6)}</div><small class="np"></small></div>
+    return `<section class="lado ${mio ? 'mio' : 'rival'}" data-j="${h(j)}" aria-label="${tx('Lado de {0}', h(j))}"><div class="info"><h2>${h(j)}</h2><span class="turno"></span><div class="premios" data-z="premios" role="img">${'<i></i>'.repeat(6)}</div><small class="np"></small></div>
 <div class="campo">${mio ? activo + banca + mano : mano + banca + activo}</div>
-<div class="pilas"><div class="mazo" data-z="mazo"><b></b><small>Mazo</small></div><button class="descartes" data-z="descartes"><span></span><small></small></button></div></section>`;
+<div class="pilas"><div class="mazo" data-z="mazo"><b></b><small>${tx('Mazo')}</small></div><button class="descartes" data-z="descartes"><span></span><small></small></button></div></section>`;
   };
   $('tablero').innerHTML = uno(rival, false) + '<div id="estadio" class=""></div>' + uno(yo, true);
   $('tablero').querySelectorAll('.lado').forEach(s => { const z = zonas[s.dataset.j] = { lado: s }; s.querySelectorAll('[data-z]').forEach(e => { z[e.dataset.z] = e; }); });
@@ -55,23 +58,23 @@ function pintar(k, toca = new Set(R.pasos[k].uid ? [R.pasos[k].uid] : [])) {
   for (const j of [rival, yo]) {
     const p = e.jugadores[j], z = zonas[j], n = p.mano.length + p.oculta;
     z.lado.classList.toggle('juega', e.deQuien === j && !e.ganador); z.lado.classList.toggle('gana', e.ganador === j);
-    z.lado.querySelector('.turno').textContent = e.ganador === j ? 'Ha ganado' : `Turno ${e.turno}`;
+    z.lado.querySelector('.turno').textContent = e.ganador === j ? tx('Ha ganado') : tx('Turno {0}', e.turno);
     const carta = x => { let b = fichas.get(x.uid); if (!b) fichas.set(x.uid, b = crearPokemon(x.uid)); actualizarPokemon(b, x, { toca: toca.has(x.uid), dudoso: duda.has(x.uid) }); return b; };
-    colocar(z.activo, [p.activo ? carta(p.activo) : hueco('Activo')]);
+    colocar(z.activo, [p.activo ? carta(p.activo) : hueco(tx('Activo'))]);
     z.banca.style.setProperty('--n', Math.max(5, p.banca.length));
     colocar(z.banca, [...p.banca.map(carta), ...Array.from({ length: Math.max(0, 5 - p.banca.length) }, () => hueco(''))]);
-    z.mano.style.setProperty('--k', n); z.mano.setAttribute('aria-label', `Mano de ${j}: ${n} cartas`);
+    z.mano.style.setProperty('--k', n); z.mano.setAttribute('aria-label', tx('Mano de {0}: {1} cartas', j, n));
     cambiar(z.mano, `<b class="cuantas">${n}</b>` + p.mano.map(mini).join('') + mini(null).repeat(p.oculta));
     [...z.premios.children].forEach((x, q) => x.classList.toggle('fuera', q >= p.premios));
-    z.premios.setAttribute('aria-label', `${p.premios} premios`); z.lado.querySelector('.np').textContent = p.premios === 1 ? '1 premio' : `${p.premios} premios`;
+    z.premios.setAttribute('aria-label', cuantas(p.premios, '{0} premio', '{0} premios')); z.lado.querySelector('.np').textContent = cuantas(p.premios, '{0} premio', '{0} premios');
     z.mazo.firstChild.textContent = p.mazo;
     cambiar(z.descartes.firstChild, p.descartes.length ? mini(p.descartes[p.descartes.length - 1]) : '<span class="hueco"></span>');
-    z.descartes.lastChild.textContent = `Descartes ${p.descartes.length}`;
+    z.descartes.lastChild.textContent = `${tx('Descartes')} ${p.descartes.length}`;
     const t = p.activo && datos(p.activo.nombre).clase;
     if (t) $('fondo').style.setProperty(j === yo ? '--fb' : '--fa', `var(--${t})`);
   }
   const lugar = e.estadio && ilustracion(e.estadio.carta); $('estadio').classList.toggle('conFoto', !!lugar); $('estadio').style.backgroundImage = lugar ? `url(${lugar})` : '';
-  cambiar($('estadio'), e.estadio ? `<b>${h(e.estadio.carta)}</b><span>Estadio de ${h(e.estadio.j)}</span>` : '<span>Sin Estadio</span>');
+  cambiar($('estadio'), e.estadio ? `<b>${h(e.estadio.carta)}</b><span>${tx('Estadio de {0}', h(e.estadio.j))}</span>` : `<span>${tx('Sin Estadio')}</span>`);
 }
 function pintarJugada() { pintar(jugadas[i][jugadas[i].length - 1], new Set(jugadas[i].map(k => R.pasos[k].uid).filter(Boolean))); }
 
@@ -86,9 +89,9 @@ function marcar() {
   b.classList.add('ya'); b.setAttribute('aria-current', 'true'); T.scrollTop = b.offsetTop - T.clientHeight / 3;
   const turno = P.eventos[jugadas[i][0]].turno; $('turnos').value = turno;
   for (const x of $('tira').children) { const si = +x.dataset.t === turno; if (si !== x.hasAttribute('aria-current')) { x.toggleAttribute('aria-current', si); if (si) $('tira').scrollLeft = x.offsetLeft - $('tira').clientWidth / 2; } } $('barra').value = i; $('barra').style.setProperty('--p', `${i / (jugadas.length - 1) * 100}%`);
-  $('barra').setAttribute('aria-valuetext', `Jugada ${i + 1} de ${jugadas.length}`); $('pos').textContent = `${i + 1} / ${jugadas.length}`;
+  $('barra').setAttribute('aria-valuetext', tx('Jugada {0} de {1}', i + 1, jugadas.length)); $('pos').textContent = `${i + 1} / ${jugadas.length}`;
   $('ant').disabled = i === 0; $('sig').disabled = i === jugadas.length - 1;
-  $('anotar').classList.toggle('con', notas.has(i)); $('anotar').setAttribute('aria-label', notas.has(i) ? 'Editar la nota de esta jugada' : 'Escribir una nota en esta jugada');
+  $('anotar').classList.toggle('con', notas.has(i)); $('anotar').setAttribute('aria-label', notas.has(i) ? tx('Editar la nota de esta jugada') : tx('Escribir una nota en esta jugada'));
   window.claude?.hot?.snapshot?.(() => ({ fuente, i, vel: $('vel').value, borrador: $('entrada').value }));
 }
 const animador = crearAnimador({ capa: $('capa'), zona: (j, z) => zonas[j]?.[z], pk, pintar, vel: () => +$('vel').value * (opc.anim === 'rapidas' ? 2.5 : 1), lado: j => (j === orden()[1] ? 'mio' : 'rival') });
@@ -108,7 +111,7 @@ async function avanzar() {                              // animando
   else decir(jugadas[i][0]);
   pintarJugada(); enseñarNota(); delete document.body.dataset.anima; return true;
 }
-function parar() { reproduciendo = false; clearTimeout(reloj); $('play').classList.remove('on'); $('play').setAttribute('aria-label', 'Reproducir'); }
+function parar() { reproduciendo = false; clearTimeout(reloj); $('play').classList.remove('on'); $('play').setAttribute('aria-label', tx('Reproducir')); }
 function ir(k) { if (R) { parar(); saltar(k); } }
 async function bucle() {
   if (!reproduciendo) return;
@@ -120,7 +123,7 @@ async function bucle() {
 function alternar() {
   if (!R) return; if (reproduciendo) return parar();
   if (i >= jugadas.length - 1) saltar(0);
-  reproduciendo = true; $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Pausa'); bucle();
+  reproduciendo = true; $('play').classList.add('on'); $('play').setAttribute('aria-label', tx('Pausa')); bucle();
 }
 const siguiente = () => { if (R) { parar(); avanzar(); } };
 const irTurno = t => ir(t ? jugadas.findIndex(g => P.eventos[g[0]].tipo === 'turno' && P.eventos[g[0]].turno === t) : 0);
@@ -131,36 +134,36 @@ const actual = () => R.pasos[jugadas[i][jugadas[i].length - 1]];
 function fichaPokemon(uid) {
   const x = Object.values(actual().estado.jugadores).flatMap(p => [p.activo, ...p.banca]).find(p => p?.uid === uid); if (!x) return;
   const { tipo, ps } = datos(x.nombre);
-  hoja(x.nombre, `<p>${tipo ? `Tipo ${h(tipo)}` : 'Hay versiones de varios tipos y la partida no aclara cuál es'}${ps ? `, ${ps} PS` : ''}. ${x.dano ? `Lleva ${x.dano} de daño.` : 'Sin daño.'}</p>`
-    + (actual().enDuda.includes(uid) ? '<p>Dudoso: el texto no distingue entre varios Pokémon iguales. Se muestra lo más probable.</p>' : '')
-    + (x.unidas.length ? `<h3>Cartas unidas</h3>${contar(x.unidas)}` : '') + (x.pila.length > 1 ? `<h3>Evolucionó desde</h3>${contar(x.pila.slice(0, -1))}` : ''));
+  hoja(x.nombre, `<p>${tipo ? tx('Tipo: {0}.', tx(tipo)) : tx('Hay versiones de varios tipos y la partida no aclara cuál es.')} ${ps ? `${tx('{0} PS', ps)}. ` : ''}${x.dano ? tx('Lleva {0} de daño.', x.dano) : tx('Sin daño.')}</p>`
+    + (actual().enDuda.includes(uid) ? `<p>${tx('Dudoso: el texto no distingue entre varios Pokémon iguales. Se muestra lo más probable.')}</p>` : '')
+    + (x.unidas.length ? `<h3>${tx('Cartas unidas')}</h3>${contar(x.unidas)}` : '') + (x.pila.length > 1 ? `<h3>${tx('Evolucionó desde')}</h3>${contar(x.pila.slice(0, -1))}` : ''));
 }
 
 // --- Carga de una partida --------------------------------------------------------------------------
 function cargar(t, en = 0) {
   const p = leer(t);
-  if (p.jugadores.length !== 2) { $('msg').textContent = t.trim() ? 'No reconozco este texto como un historial en español de Pokémon TCG Live.' : 'Pega primero un historial.'; return false; }
+  if (p.jugadores.length !== 2) { $('msg').textContent = t.trim() ? tx('No reconozco este texto como un historial en español de Pokémon TCG Live.') : tx('Pega primero un historial.'); return false; }
   parar(); animador.cancelar(); P = p; R = calcular(p); fuente = t; id = claveDe(t); notas = new Map(); jugadas = agrupar(p.eventos);
-  prepararCartas(p.eventos).then(() => { if (P !== p) return; if (!document.body.dataset.anima) pintarJugada(); if (document.body.classList.contains('enInicio')) escena(); }); $('msg').textContent = '';
-  const [rival, yo] = orden(); $('titulo').textContent = `${yo} contra ${rival}`; montar();
-  const cuantos = (t, tipo, uno, varios) => { const n = p.eventos.filter(e => e.turno === t && e.tipo === tipo).reduce((a, e) => a + (tipo === 'premio' ? e.n : 1), 0); return n ? [`${n} ${n === 1 ? uno : varios}`] : []; };
-  const balance = t => { const b = [...cuantos(t, 'ko', 'KO', 'KO'), ...cuantos(t, 'premio', 'premio', 'premios')]; return b.length ? `<small>${b.join(', ')}</small>` : ''; };
+  prepararCartas(p.eventos).then(() => { if (P !== p) return; if (!document.body.dataset.anima) pintarJugada(); if (enInicio()) pintarInicio(); }); $('msg').textContent = '';
+  const [rival, yo] = orden(); $('titulo').textContent = tx('{0} contra {1}', yo, rival); montar();
+  const cuantos = (t, tipo, uno, varios) => { const n = p.eventos.filter(e => e.turno === t && e.tipo === tipo).reduce((a, e) => a + (tipo === 'premio' ? e.n : 1), 0); return n ? [cuantas(n, uno, varios)] : []; };
+  const balance = t => { const b = [...cuantos(t, 'ko', '{0} KO', '{0} KO'), ...cuantos(t, 'premio', '{0} premio', '{0} premios')]; return b.length ? `<small>${b.join(', ')}</small>` : ''; };
   $('texto').innerHTML = jugadas.map((g, k) => { const e = p.eventos[g[0]];
     return `<button data-i="${k}" class="${e.tipo === 'turno' ? `t ${e.j === yo ? 'mio' : 'rival'}` : e.tipo === 'preparacion' ? 't' : ''}">${g.map(q => { const v = p.eventos[q], d = v.desglose ?? (v.lineasDetalle ? v.cartas : null);
-      if (v.tipo === 'turno') return `<span class="cab"><b>Turno ${v.turno}</b> ${h(v.j)}</span>${balance(v.turno)}`;
+      if (v.tipo === 'turno') return `<span class="cab"><b>${tx('Turno {0}', v.turno)}</b> ${h(v.j)}</span>${balance(v.turno)}`;
       return `<span class="${v.sub ? 'sub' : ''}">${h(v.texto)}${d ? `<small>${d.map(h).join(', ')}</small>` : ''}</span>`; }).join('')}<em class="nota"></em></button>`; }).join('');
-  $('turnos').innerHTML = '<option value="0">Inicio</option>' + p.eventos.filter(e => e.tipo === 'turno').map(e => `<option value="${e.turno}">T${e.turno}: ${h(e.j)}</option>`).join('');
-  $('tira').innerHTML = '<button data-t="0" aria-label="Inicio de la partida">Inicio</button>' + p.eventos.filter(e => e.tipo === 'turno').map(e => `<button data-t="${e.turno}" class="${e.j === yo ? 'mio' : 'rival'}" aria-label="Turno ${e.turno}, ${h(e.j)}" title="Turno ${e.turno}: ${h(e.j)}">${e.turno}</button>`).join('');
+  $('turnos').innerHTML = `<option value="0">${tx('Inicio')}</option>` + p.eventos.filter(e => e.tipo === 'turno').map(e => `<option value="${e.turno}">T${e.turno}: ${h(e.j)}</option>`).join('');
+  $('tira').innerHTML = `<button data-t="0" aria-label="${tx('Inicio de la partida')}">${tx('Inicio')}</button>` + p.eventos.filter(e => e.tipo === 'turno').map(e => `<button data-t="${e.turno}" class="${e.j === yo ? 'mio' : 'rival'}" aria-label="${tx('Turno {0}: {1}', e.turno, h(e.j))}" title="${tx('Turno {0}: {1}', e.turno, h(e.j))}">${e.turno}</button>`).join('');
   $('barra').max = jugadas.length - 1;
-  const ver = l => { const k = p.eventos.findIndex(e => e.linea === l || e.lineasDetalle?.includes(l)); return k < 0 ? '' : `<button data-i="${jugadas.findIndex(g => g.includes(k))}">Ver</button>`; };
-  const lista = a => a.map(x => `<li><span>${h(x.texto)}</span>${ver(x.linea)}</li>`).join('');
-  $('raras').innerHTML = lista(p.noReconocidas) || '<li>Ninguna. Se han entendido todas.</li>';
+  const ver = l => { const k = p.eventos.findIndex(e => e.linea === l || e.lineasDetalle?.includes(l)); return k < 0 ? '' : `<button data-i="${jugadas.findIndex(g => g.includes(k))}">${tx('Ver')}</button>`; };
+  const lista = a => a.map(x => `<li><span>${h(tx(x.texto))}</span>${ver(x.linea)}</li>`).join('');
+  $('raras').innerHTML = lista(p.noReconocidas) || `<li>${tx('Ninguna. Se han entendido todas.')}</li>`;
   const men = R.avisos.filter(a => a.tipo === 'menor'), mal = R.comprobaciones.filter(c => !c.ok).length;
-  $('dudas').innerHTML = ((R.deducidas.length ? `<li><span>El texto no enseña tu mano tras el mulligan. Por lo que jugaste después, tenías: ${R.deducidas.map(h).join(', ')}.</span></li>` : '') + lista(R.avisos.filter(a => a.tipo !== 'menor'))) || '<li>Ninguna.</li>';
-  $('menores').innerHTML = men.length ? `<summary>Dudas menores (${men.length}): qué copia usó una habilidad</summary><ul>${lista(men)}</ul>` : '';
-  $('pruebas').innerHTML = R.comprobaciones.map(c => `<li><span>${h(c.nombre)}</span><b class="${c.ok ? 'bien' : 'mal'}">${c.ok ? `${h(c.dice)}, coincide` : `texto ${h(c.dice)}, cálculo ${h(c.calculado)}`}</b></li>`).join('');
-  $('resumen').textContent = `${p.noReconocidas.length} líneas no reconocidas. ${mal ? `${mal} comprobaciones no coinciden.` : 'Todas las comprobaciones coinciden.'}`;
-  const av = p.noReconocidas.length + mal; $('aviso').textContent = av || ''; $('revisar').setAttribute('aria-label', av ? `Revisión: ${av} avisos` : 'Revisión de la lectura');
+  $('dudas').innerHTML = ((R.deducidas.length ? `<li><span>${tx('El texto no enseña tu mano tras el mulligan. Por lo que jugaste después, tenías: {0}.', R.deducidas.map(h).join(', '))}</span></li>` : '') + lista(R.avisos.filter(a => a.tipo !== 'menor'))) || `<li>${tx('Ninguna.')}</li>`;
+  $('menores').innerHTML = men.length ? `<summary>${tx('Dudas menores ({0}): qué copia usó una habilidad', men.length)}</summary><ul>${lista(men)}</ul>` : '';
+  $('pruebas').innerHTML = R.comprobaciones.map(c => `<li><span>${h(tx(c.nombre))}</span><b class="${c.ok ? 'bien' : 'mal'}">${c.ok ? tx('{0}, coincide', h(tx(String(c.dice)))) : tx('texto {0}, cálculo {1}', h(tx(String(c.dice))), h(tx(String(c.calculado))))}</b></li>`).join('');
+  $('resumen').textContent = `${tx('Líneas no reconocidas')}: ${p.noReconocidas.length}. ${mal ? tx('Comprobaciones que no coinciden: {0}.', mal) : tx('Todas las comprobaciones coinciden.')}`;
+  const av = p.noReconocidas.length + mal; $('aviso').textContent = av || ''; $('revisar').setAttribute('aria-label', av ? tx('Revisión: {0} avisos', av) : tx('Revisión de la lectura'));
   ponerNotas(); saltar(en);
   const g = almacen.partidas.get(id), { gana, premios, pokemon } = resumir(), igual = g && JSON.stringify([g.gana, g.premios, g.pokemon]) === JSON.stringify([gana, premios, pokemon]);
   if (g && !igual) almacen.corregir(id, { gana, premios, pokemon });
@@ -169,29 +172,29 @@ function cargar(t, en = 0) {
 // --- Notas ---------------------------------------------------------------------------------------
 const CLASE = { fallo: 'Fallo', duda: 'Duda', acierto: 'Acierto', error: 'Error' };
 const AYUDA = { fallo: 'Una jugada tuya que harías distinta.', duda: 'Algo que quieres pensar con calma.', acierto: 'Una jugada tuya que salió bien.', error: 'El simulador enseña algo mal. Di qué ves y qué debería pasar.' };
-const ayudaClase = () => { $('claseX').textContent = AYUDA[document.querySelector('[name=clase]:checked').value]; };
+const ayudaClase = () => { $('claseX').textContent = tx(AYUDA[document.querySelector('[name=clase]:checked').value]); };
 const claseDe = n => (CLASE[n.clase] ? n.clase : 'fallo');
 function ponerNotas() {                                 // de la partida guardada al panel y a la barra
   notas = new Map();
   for (const n of notasDe(almacen.partidas.get(id))) { const k = jugadas.findIndex(g => g.some(q => P.eventos[q].linea === n.linea)); if (k >= 0) notas.set(k, n); }
-  [...$('texto').children].forEach((b, k) => { const n = notas.get(k), e = b.lastElementChild; b.classList.toggle('anotada', !!n); e.className = `nota ${n ? `n-${claseDe(n)}` : ''}`; e.textContent = n ? `${CLASE[claseDe(n)]}: ${n.texto}` : ''; });
+  [...$('texto').children].forEach((b, k) => { const n = notas.get(k), e = b.lastElementChild; b.classList.toggle('anotada', !!n); e.className = `nota ${n ? `n-${claseDe(n)}` : ''}`; e.textContent = n ? `${tx(CLASE[claseDe(n)])}${claseDe(n) === 'error' && n.arreglado ? ` (${tx('arreglado')})` : ''}: ${n.texto}` : ''; });
   $('marcas').innerHTML = [...notas].map(([k, n]) => `<i class="n-${claseDe(n)}" style="--x:${k / Math.max(1, jugadas.length - 1)}"></i>`).join('');
-  $('verNotas').textContent = notas.size ? `Notas (${notas.size})` : 'Notas'; $('lateral').classList.toggle('vacio', !notas.size);
+  $('verNotas').textContent = notas.size ? `${tx('Notas')} (${notas.size})` : tx('Notas'); $('lateral').classList.toggle('vacio', !notas.size);
 }
 function enseñarNota() {
-  const n = notas.get(i), v = $('notaVista'); v.className = n ? `n-${claseDe(n)}` : ''; v.textContent = n ? `${CLASE[claseDe(n)]}: ${n.texto}` : '';
+  const n = notas.get(i), v = $('notaVista'); v.className = n ? `n-${claseDe(n)}` : ''; v.textContent = n ? `${tx(CLASE[claseDe(n)])}${claseDe(n) === 'error' && n.arreglado ? ` (${tx('arreglado')})` : ''}: ${n.texto}` : '';
 }
 let anotando = null;
-function abrirNota() {
+function abrirNota(clase) {
   if (!R) return; if (document.body.dataset.anima) saltar(i); parar();
-  const n = notas.get(i); anotando = { id, linea: n?.linea ?? P.eventos[jugadas[i][0]].linea, resumen: resumir(), texto: fuente };
+  const n = notas.get(i); anotando = { id, linea: n?.linea ?? P.eventos[jugadas[i][0]].linea, resumen: resumir(), texto: fuente, jugada: P.eventos[jugadas[i][0]].texto };
   $('notaJ').textContent = P.eventos[jugadas[i][0]].texto; $('notaX').value = n?.texto ?? ''; $('msgNota').textContent = ''; $('notaNo').hidden = !n;
-  document.querySelector(`[name=clase][value=${n ? claseDe(n) : 'fallo'}]`).checked = true; ayudaClase(); $('nota').showModal(); $('notaX').focus();
+  document.querySelector(`[name=clase][value=${n ? claseDe(n) : clase === 'error' ? 'error' : 'fallo'}]`).checked = true; ayudaClase(); $('nota').showModal(); $('notaX').focus();
 }
 async function guardarNota(texto) {
   const a = anotando, b = [$('notaOk'), $('notaNo')]; b.forEach(x => { x.disabled = true; }); $('msgNota').textContent = '';
-  try { await almacen.anotar(a.id, a.linea, { c: document.querySelector('[name=clase]:checked').value, t: texto }, a.resumen, a.texto); if (anotando === a) $('nota').close(); }
-  catch (e) { $('msgNota').textContent = e.message; } finally { b.forEach(x => { x.disabled = false; }); }
+  try { await almacen.anotar(a.id, a.linea, { c: document.querySelector('[name=clase]:checked').value, t: texto, j: a.jugada, ok: false }, a.resumen, a.texto); if (anotando === a) $('nota').close(); }
+  catch (e) { $('msgNota').textContent = tx(e.message); } finally { b.forEach(x => { x.disabled = false; }); }
 }
 
 // --- Mis partidas ----------------------------------------------------------------------------------
@@ -202,42 +205,46 @@ function resumir() {
 }
 const LUGAR = { conectando: 'Buscando tus partidas guardadas…', cuenta: 'Se guardan en tu cuenta y solo las ves tú.', navegador: 'Se guardan solo en este navegador.', cortado: 'Se ha perdido la conexión con tus partidas guardadas. Recarga la página.', ninguno: 'Este navegador no permite guardar partidas.' };
 let quitar = null;                                       // partida pendiente de confirmar que se elimina
+const dia = f => f.toLocaleDateString(idioma(), { day: 'numeric', month: 'long' });
 function listar() {
-  $('lugar').textContent = LUGAR[almacen.lugar];
+  $('lugar').textContent = tx(LUGAR[almacen.lugar]);
   const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)));
-  $('ejemplos').hidden = l.length > 0; $('todas').hidden = l.length < 2; $('iniLista').textContent = l.length ? `Mis partidas (${l.length})` : 'Mis partidas';
-  $('lista').innerHTML = l.map(([k, p]) => { const n = notasDe(p).length, f = new Date(p.creada), r = p.gana === true ? ['Ganada', 'bien'] : p.gana === false ? ['Perdida', 'mal'] : ['Sin final', ''];
-    return `<li class="${k === id ? 'esta' : ''}">${k === quitar ? `<span>¿Eliminar esta partida${n ? ' y sus notas' : ''}? No se puede deshacer.</span><button data-si="${h(k)}">Eliminar</button><button data-no>No</button>`
-      : `<button class="abre" data-abre="${h(k)}"><strong>Contra ${h(p.rival)}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${p.pokemon?.[1] ? `, ${h(p.pokemon[0] || p.yo)} contra ${h(p.pokemon[1])}` : ''}</small><small>${isNaN(f) ? '' : `Añadida el ${f.toLocaleDateString('es', { day: 'numeric', month: 'long' })}`}${n ? `, ${n} ${n === 1 ? 'nota' : 'notas'}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="Exportar en .txt la partida contra ${h(p.rival)}">Exportar .txt</button><button class="quita" data-quita="${h(k)}" aria-label="Eliminar partida contra ${h(p.rival)}">Eliminar</button>`}</li>`; }).join('');
+  $('ejemplos').hidden = l.length > 0; $('todas').hidden = l.length < 2; $('iniLista').hidden = !l.length;
+  $('lista').innerHTML = l.map(([k, p]) => { const n = notasDe(p).length, f = new Date(p.creada), r = p.gana === true ? [tx('Ganada'), 'bien'] : p.gana === false ? [tx('Perdida'), 'mal'] : [tx('Sin final'), ''];
+    return `<li class="${k === id ? 'esta' : ''}">${k === quitar ? `<span>${tx(n ? '¿Eliminar esta partida y sus notas? No se puede deshacer.' : '¿Eliminar esta partida? No se puede deshacer.')}</span><button data-si="${h(k)}">${tx('Eliminar')}</button><button data-no>${tx('No')}</button>`
+      : `<button class="abre" data-abre="${h(k)}"><strong>${tx('Contra {0}', h(p.rival))}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${p.pokemon?.[1] ? `, ${tx('{0} contra {1}', h(p.pokemon[0] || p.yo), h(p.pokemon[1]))}` : ''}</small><small>${isNaN(f) ? '' : tx('Añadida el {0}', dia(f))}${n ? `, ${cuantas(n, '{0} nota', '{0} notas')}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="${tx('Exportar en .txt la partida contra {0}', h(p.rival))}">${tx('Exportar .txt')}</button><button class="quita" data-quita="${h(k)}" aria-label="${tx('Eliminar partida contra {0}', h(p.rival))}">${tx('Eliminar')}</button>`}</li>`; }).join('');
 }
 // --- Opciones ------------------------------------------------------------------------------------
+const cuantas = (n, una, varias) => tx(n === 1 ? una : varias, n);
 const PAUSA = { nunca: 'La partida se reproduce de principio a fin.', turno: 'Se para al empezar cada turno.', ko: 'Se para después de cada KO.', nota: 'Se para en las jugadas que tienen una nota tuya.' };
 const panel = crearPanel($('opF'), (o, cual) => { aplicar(o, cual); recordar(o); almacen.opciones(o); });
 const ponerTexto = si => { document.body.classList.toggle('sinTexto', !si); $('verTexto').setAttribute('aria-pressed', String(si)); };
 function aplicar(o, cual = '') {                         // cual: la que se acaba de tocar; vacío al abrir la página
   const antes = opc; opc = o; panel.enseñar(o); const R0 = document.documentElement;
   R0.dataset.tema = o.tema; document.body.classList.toggle('sinDudas', !o.dudas); document.body.classList.toggle('cartasG', o.cartas === 'grande');
-  $('pausaX').textContent = PAUSA[o.pausa]; $('cartasX').textContent = o.cartas === 'grande' ? 'El texto original empieza oculto y los controles van en una sola línea.' : '';
+  const nuevo = elegir(o.idioma), otro = nuevo !== idioma() || !cual; if (otro) ponerIdioma(nuevo); $('iniIdioma').value = nuevo;
+  $('pausaX').textContent = tx(PAUSA[o.pausa]); $('cartasX').textContent = o.cartas === 'grande' ? tx('El texto original empieza oculto y los controles van en una sola línea.') : '';
   if (!cual || antes.vel !== o.vel) $('vel').value = o.vel;
   if (cual ? antes.cartas !== o.cartas : o.cartas === 'grande') ponerTexto(o.cartas !== 'grande' && innerWidth >= 1100);
-  if (!cual || antes.mueve !== o.mueve) pokemonQuietos(!o.mueve).then(() => { if (!R) return; if (!document.body.dataset.anima) pintarJugada(); if (document.body.classList.contains('enInicio')) escena(); });
-  if (R && antes.nombre !== o.nombre) { const k = i; cargar(fuente, k); if (document.body.classList.contains('enInicio')) escena(); }
+  if (!cual || antes.mueve !== o.mueve) pokemonQuietos(!o.mueve).then(() => { if (!R) return; if (!document.body.dataset.anima) pintarJugada(); if (enInicio()) pintarInicio(); });
+  if (cual && otro) listar();
+  if (R && (antes.nombre !== o.nombre || otro)) { cargar(fuente, i); if (enInicio()) pintarInicio(); }
 }
-const almacen = crearAlmacen(() => { listar(); if (R) { ponerNotas(); $('anotar').classList.toggle('con', notas.has(i)); if (!document.body.dataset.anima) enseñarNota(); } },
+const almacen = crearAlmacen(() => { listar(); if (enInicio()) pintarInicio(); if (R) { ponerNotas(); $('anotar').classList.toggle('con', notas.has(i)); if (!document.body.dataset.anima) enseñarNota(); } },
   o => { const n = limpiar(o); if (JSON.stringify(n) !== JSON.stringify(opc)) { recordar(n); aplicar(n, 'cuenta'); } });
-async function abrirGuardada(k) { const t = await almacen.texto(k).catch(() => null); if (t && cargar(t)) return true; $('msgBib').textContent = 'No se ha podido abrir la partida. Inténtalo de nuevo.'; return false; }
+async function abrirGuardada(k) { const t = await almacen.texto(k).catch(() => null); if (t && cargar(t)) return true; $('msgBib').textContent = tx('No se ha podido abrir la partida. Inténtalo de nuevo.'); return false; }
 const ejemplo = (k, en) => fetch(`ejemplo${k}.txt`).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { if (cargar(t, en)) { $('biblioteca').close(); return true; } })
-  .catch(() => { $('msg').textContent = 'No se ha podido abrir el ejemplo. Pega el historial en la caja.'; if (!$('abrir').open) $('abrir').showModal(); });
+  .catch(() => { $('msg').textContent = tx('No se ha podido abrir el ejemplo. Pega el historial en la caja.'); if (!$('abrir').open) $('abrir').showModal(); });
 
 $('partidas').onclick = () => { parar(); $('msgBib').classList.remove('neutro'); quitar = null; $('msgBib').textContent = ''; listar(); $('biblioteca').showModal(); };
 $('nueva').onclick = () => { $('biblioteca').close(); $('abrir').showModal(); };
 $('lista').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d) return; $('msgBib').textContent = '';
   if (d.abre) { if (await abrirGuardada(d.abre)) { $('biblioteca').close(); verInicio(false); } }
   else if (d.saca) sacar([d.saca]);
-  else if (d.si) { quitar = null; await almacen.borrar(d.si).catch(() => { $('msgBib').textContent = 'No se ha podido eliminar. Inténtalo de nuevo.'; }); listar(); }
+  else if (d.si) { quitar = null; await almacen.borrar(d.si).catch(() => { $('msgBib').textContent = tx('No se ha podido eliminar. Inténtalo de nuevo.'); }); listar(); }
   else { quitar = d.quita ?? null; listar(); } };
-document.querySelector('.clases').onchange = ayudaClase; $('anotar').onclick = abrirNota; $('notaVista').onclick = abrirNota; $('notaNo').onclick = () => guardarNota('');
-$('notaOk').onclick = () => { const t = $('notaX').value.trim(); if (t) guardarNota(t); else $('msgNota').textContent = 'Escribe algo en la nota.'; };
+document.querySelector('.clases').onchange = ayudaClase; $('anotar').onclick = () => abrirNota(); $('notaVista').onclick = () => abrirNota(); $('marcarError').onclick = () => abrirNota('error'); $('notaNo').onclick = () => guardarNota('');
+$('notaOk').onclick = () => { const t = $('notaX').value.trim(); if (t) guardarNota(t); else $('msgNota').textContent = tx('Escribe algo en la nota.'); };
 const pestaña = n => { $('lateral').classList.toggle('soloNotas', n); $('verNotas').setAttribute('aria-pressed', String(n)); $('verTodo').setAttribute('aria-pressed', String(!n)); if (R && !n) marcar(); };
 $('verTodo').onclick = () => pestaña(false); $('verNotas').onclick = () => pestaña(true);
 $('revisar').onclick = () => { parar(); $('revision').showModal(); };
@@ -254,18 +261,17 @@ const abrirOpciones = () => { parar(); $('msgOp').textContent = ''; $('copia').d
 $('verOpciones').onclick = $('iniOpc').onclick = abrirOpciones;
 $('fabrica').onclick = () => { const o = { ...DE_FABRICA }; aplicar(o, 'fabrica'); recordar(o); almacen.opciones(o); };
 const decirOp = (t, bien) => { $('msgOp').textContent = t; $('msgOp').classList.toggle('neutro', !!bien); };
-const cuantas = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
 $('copia').onclick = async () => {
   decirOp('');
   try {
     const l = await Promise.all([...almacen.partidas].map(async ([k, p]) => [p, await almacen.texto(k)])); if (l.some(x => !x[1])) throw new Error('No se ha podido leer alguna partida. Inténtalo de nuevo.');
-    await descargar(`Copia de Pokereplay ${new Date().toLocaleDateString('sv')}.json`, hacerCopia(l), 'application/json');
-  } catch (e) { decirOp(e.message); }
+    await descargar(`Pokereplay TCG ${new Date().toLocaleDateString('sv')}.json`, hacerCopia(l), 'application/json');
+  } catch (e) { decirOp(tx(e.message)); }
 };
 $('recuperar').onclick = () => $('copiaF').click();
 $('copiaF').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; decirOp('');
-  const l = leerCopia(await abrirArchivo(f).catch(() => '')); if (!l) return decirOp('Este archivo no es una copia de Pokereplay TCG.');
+  const l = leerCopia(await abrirArchivo(f).catch(() => '')); if (!l) return decirOp(tx('Este archivo no es una copia de Pokereplay TCG.'));
   const volver = R && [fuente, i]; let nuevas = 0, malas = 0;
   try {
     for (const c of l) {
@@ -273,8 +279,8 @@ $('copiaF').onchange = async e => {
       const r = resumir(); if (await almacen.reponer(id, { ...r, creada: c.creada || r.creada, notas: c.notas }, c.texto)) nuevas++;
     }
     const ya = l.length - malas - nuevas;
-    decirOp([nuevas || !ya ? cuantas(nuevas, 'partida recuperada.', 'partidas recuperadas.') : '', ya ? cuantas(ya, 'ya estaba guardada.', 'ya estaban guardadas.') : '', malas ? cuantas(malas, 'no se reconoce.', 'no se reconocen.') : ''].filter(Boolean).join(' '), true);
-  } catch (x) { decirOp(x.message); }
+    decirOp([nuevas || !ya ? cuantas(nuevas, '{0} partida recuperada.', '{0} partidas recuperadas.') : '', ya ? cuantas(ya, '{0} ya estaba guardada.', '{0} ya estaban guardadas.') : '', malas ? cuantas(malas, '{0} no se reconoce.', '{0} no se reconocen.') : ''].filter(Boolean).join(' '), true);
+  } catch (x) { decirOp(tx(x.message)); }
   if (volver) cargar(...volver); $('msg').textContent = ''; $('copia').disabled = !almacen.partidas.size;
 };
 // --- Importar y exportar ---------------------------------------------------------------------------
@@ -282,14 +288,14 @@ async function sacar(claves) {
   const l = claves.map(k => [k, almacen.partidas.get(k)]); $('msgBib').textContent = '';
   try {
     const t = await Promise.all(claves.map(k => almacen.texto(k))); if (t.some(x => !x)) throw new Error('No se ha podido leer la partida. Inténtalo de nuevo.');
-    await descargar(l.length === 1 ? nombreDe(l[0][1]) : `Partidas de TCG Live, ${l.length}.txt`, t.map(x => x.trim()).join('\n\n') + '\n');
-  } catch (e) { $('msgBib').classList.remove('neutro'); $('msgBib').textContent = e.message; }
+    await descargar(l.length === 1 ? nombreDe(l[0][1]) : `${tx('Partidas de TCG Live')}, ${l.length}.txt`, t.map(x => x.trim()).join('\n\n') + '\n');
+  } catch (e) { $('msgBib').classList.remove('neutro'); $('msgBib').textContent = tx(e.message); }
 }
 // Uno o varios textos, cada uno con una o más partidas. Una sola se abre; con varias se enseña la lista.
 async function importar(textos) {
   const trozos = textos.flatMap(separar), buenas = trozos.filter(t => leer(t).jugadores.length === 2);
-  if (!buenas.length) { cargar(''); $('msg').textContent = trozos.length ? 'No reconozco este texto como un historial en español de Pokémon TCG Live.' : 'Pega primero un historial o elige un archivo.'; return; }
-  $('msg').textContent = ''; const b = [$('cargar'), $('elegir')]; b.forEach(x => { x.disabled = true; });
+  if (!buenas.length) { cargar(''); $('msg').textContent = trozos.length ? tx('No reconozco este texto como un historial en español de Pokémon TCG Live.') : tx('Pega primero un historial o elige un archivo.'); $('iniMsg').textContent = $('msg').textContent; return; }
+  $('msg').textContent = $('iniMsg').textContent = ''; const b = [$('cargar'), $('elegir'), $('iniCargar'), $('iniElegir')]; b.forEach(x => { x.disabled = true; });
   let nuevas = 0, error = ''; const vistas = new Set();
   try {
     for (const t of buenas) {
@@ -297,31 +303,77 @@ async function importar(textos) {
       try { await almacen.guardar(id, resumir(), t); if (!antes) nuevas++; } catch (e) { error = e.message; break; }
     }
   } finally { b.forEach(x => { x.disabled = false; }); }
-  $('entrada').value = ''; $('abrir').close(); const malas = trozos.length - buenas.length, rep = vistas.size - nuevas;
-  const dice = error ? `La partida se ve, pero no está guardada. ${error}` : [nuevas ? `${nuevas} ${nuevas === 1 ? 'partida añadida' : 'partidas añadidas'}.` : '', rep > 0 ? `${rep} ya ${rep === 1 ? 'estaba guardada' : 'estaban guardadas'}.` : '', malas ? `${malas} ${malas === 1 ? 'texto no se reconoce' : 'textos no se reconocen'} como historial.` : ''].filter(Boolean).join(' ');
+  $('entrada').value = $('iniTexto').value = ''; $('abrir').close(); const malas = trozos.length - buenas.length, rep = vistas.size - nuevas;
+  const dice = error ? `${tx('La partida se ve, pero no está guardada.')} ${tx(error)}` : [nuevas ? cuantas(nuevas, '{0} partida añadida.', '{0} partidas añadidas.') : '', rep > 0 ? cuantas(rep, '{0} ya estaba guardada.', '{0} ya estaban guardadas.') : '', malas ? cuantas(malas, '{0} texto no se reconoce como historial.', '{0} textos no se reconocen como historial.') : ''].filter(Boolean).join(' ');
   if (error || buenas.length > 1 || malas) { listar(); $('msgBib').textContent = dice; $('msgBib').classList.toggle('neutro', !error && !malas); if (!$('biblioteca').open) $('biblioteca').showModal(); } else verInicio(false);
 }
-const importarArchivos = async fs => { try { importar(await Promise.all([...fs].map(abrirArchivo))); } catch { $('msg').textContent = 'No se ha podido leer el archivo.'; } };
+const importarArchivos = async fs => { try { importar(await Promise.all([...fs].map(abrirArchivo))); } catch { $('msg').textContent = $('iniMsg').textContent = tx('No se ha podido leer el archivo.'); } };
 $('cargar').onclick = () => importar([$('entrada').value]);
 $('elegir').onclick = () => $('archivo').click(); $('archivo').onchange = e => { importarArchivos(e.target.files); e.target.value = ''; };
 $('todas').onclick = () => sacar([...almacen.partidas].sort((a, b) => String(a[1].creada).localeCompare(String(b[1].creada))).map(x => x[0]));
 document.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-document.addEventListener('drop', e => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); parar(); if (!document.querySelector('dialog[open]')) $('abrir').showModal(); importarArchivos(e.dataTransfer.files); });
+document.addEventListener('drop', e => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); parar(); if (!enInicio() && !document.querySelector('dialog[open]')) $('abrir').showModal(); importarArchivos(e.dataTransfer.files); });
 
 // --- Inicio ----------------------------------------------------------------------------------------
-function verInicio(si) { if (si) { parar(); escena(); } document.body.classList.toggle('enInicio', si); if (!si) $('titulo').textContent = `${orden()[1]} contra ${orden()[0]}`; }
-// El golpe más fuerte de la partida abierta
+function verInicio(si) { document.body.classList.toggle('enInicio', si); if (si) { parar(); pintarInicio(); } else $('titulo').textContent = tx('{0} contra {1}', orden()[1], orden()[0]); }
+function pintarInicio() { escena(); tarjetas(); errores(); }
+// El golpe más fuerte de la partida abierta, con el tablero tal como estaba justo antes
 function escena() {
   if (!R) return;
-  const g = P.eventos.filter(e => e.tipo === 'ataque').sort((a, b) => b.dano - a.dano)[0], [rival] = orden();
-  $('iniVer').hidden = false; $('iniVer').textContent = almacen.partidas.has(id) ? `Ver: contra ${rival}` : 'Ver un ejemplo';
+  const [rival, yo] = orden(), g = P.eventos.filter(e => e.tipo === 'ataque').sort((a, b) => b.dano - a.dano)[0], e = g && R.pasos[Math.max(0, g.id - 1)].estado;
+  $('iniVer').hidden = false; $('iniVer').textContent = almacen.partidas.has(id) ? tx('Seguir contra {0}', rival) : tx('Ver un ejemplo');
+  $('escenaT').textContent = g ? tx('Turno {0}: {1}, {2} de daño', g.turno, g.ataque, g.dano) : '';
   if (!g) { $('escena').replaceChildren(); return; }
-  const carta = n => { const b = crearPokemon(''); actualizarPokemon(b, { nombre: n, unidas: [], dano: 0 }, {}); const d = document.createElement('div'); d.className = b.className; d.innerHTML = b.innerHTML; return d; };
-  const n = document.createElement('b'); n.className = 'rotulo golpe'; n.textContent = `−${g.dano}`;
-  $('escena').replaceChildren(carta(g.pokemon), carta(g.objetivo), n);
+  const carta = (x, clase = '') => { const b = crearPokemon(''); actualizarPokemon(b, x, {}); const d = document.createElement('div'); d.className = `${b.className} ${clase}`; d.innerHTML = b.innerHTML; return d; };
+  const fila = (clase, l) => { const d = document.createElement('div'); d.className = `fila ${clase}`; d.append(...l); return d; }, mia = g.j === yo, a = e.jugadores;
+  const n = document.createElement('b'); n.className = `rotulo golpe ${mia ? 'arriba' : 'abajo'}`; n.textContent = `−${g.dano}`;
+  const activo = (j, mio) => (a[j].activo ? [carta(a[j].activo, mio === mia ? `pega ${mio ? 'sube' : 'baja'}` : 'recibe')] : []);
+  $('escena').replaceChildren(fila('banq', a[rival].banca.map(x => carta(x))), fila('act', activo(rival, false)), fila('act', activo(yo, true)), fila('banq', a[yo].banca.map(x => carta(x))), n);
+  const color = j => (a[j].activo ? `var(--${datos(a[j].activo.nombre).clase})` : 'var(--nada)');
+  $('portada').style.setProperty('--pa', color(yo)); $('portada').style.setProperty('--pb', color(rival));
 }
+// Las últimas partidas, cada una con los dos Pokémon que más daño hicieron
+const EJEMPLOS = [{ ej: 1, rival: 'Leo', gana: true, premios: [6, 3], pokemon: ['Dipplin', 'Dragapult ex'] }, { ej: 2, rival: 'Marta', gana: true, premios: [6, 2], pokemon: ['Dipplin', 'Zoroark ex de N'] }];
+let vistasInicio = '';
+function tarjetas() {
+  const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada))).slice(0, 6), hay = l.length > 0;
+  $('sinPartidas').hidden = hay; $('tuyas').classList.toggle('pocas', l.length < 3);
+  const una = ([k, p]) => { const f = new Date(p.creada), n = notasDe(p).length, [a, b] = p.pokemon ?? [], clase = x => (x ? datos(x).clase : 'nada');
+    const r = p.gana === true ? tx('Ganada') : p.gana === false ? tx('Perdida') : tx('Sin final');
+    return `<button ${p.ej ? `data-ej="${p.ej}"` : `data-abre="${h(k)}"`} style="--pa:var(--${clase(a)});--pb:var(--${clase(b)})"><span class="duelo" aria-hidden="true"><span class="arte">${a ? figura(a) : ''}</span><span class="arte">${b ? figura(b) : ''}</span></span><span class="dato"><strong>${tx('Contra {0}', h(p.rival))}</strong><b>${r} ${h(p.premios?.join('-') ?? '')}</b><small>${[isNaN(f) ? '' : dia(f), n ? cuantas(n, '{0} nota', '{0} notas') : ''].filter(Boolean).join(' · ')}</small></span></button>`; };
+  const todas = hay ? l : EJEMPLOS.map(p => ['', p]); $('tarjetas').innerHTML = todas.map(una).join('');
+  const nombres = todas.flatMap(x => x[1].pokemon ?? []).filter(Boolean), marca = nombres.join();
+  if (marca !== vistasInicio) { vistasInicio = marca; traerFiguras(nombres).then(() => { if (enInicio()) tarjetas(); }); }
+}
+$('tarjetas').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.ej ? await ejemplo(+d.ej, 0) : await abrirGuardada(d.abre)) verInicio(false); };
+
+// --- Errores marcados: para poder contarlos y arreglarlos --------------------------------------------
+const REPO = document.querySelector('meta[name=repositorio]')?.content ?? '';
+const marcados = () => [...almacen.partidas].flatMap(([k, p]) => notasDe(p).filter(n => n.clase === 'error').map(n => ({ k, p, n }))).sort((a, b) => a.n.arreglado - b.n.arreglado);
+function errores() {
+  const l = marcados(), faltan = l.filter(x => !x.n.arreglado);
+  $('fallosX').textContent = faltan.length ? (REPO ? tx('Envíalos a GitHub o copia el informe, que lleva tus explicaciones y los historiales.') : tx('Copia el informe y pégalo en el chat con Claude. Lleva tus explicaciones y los historiales.')) : tx('No hay ninguno. Si ves algo mal en el tablero, pulsa la bandera o la tecla E en esa jugada.');
+  $('informe').hidden = !faltan.length; $('aGithub').hidden = !(REPO && faltan.length);
+  $('listaErrores').innerHTML = l.map(({ k, p, n }) => `<li><b class="${n.arreglado ? 'ok' : ''}">${tx(n.arreglado ? 'Arreglado' : 'Pendiente')}</b><span><strong>${h(n.texto)}</strong><small>${tx('Contra {0}', h(p.rival))}${n.jugada ? `: ${h(n.jugada)}` : ''}</small></span><button data-k="${h(k)}" data-l="${n.linea}">${tx('Ver')}</button></li>`).join('');
+  if (!$('aGithub').hidden) informe(false).then(t => { $('aGithub').href = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Error: ${faltan[0].n.texto.slice(0, 60)}`)}&body=${encodeURIComponent(t.slice(0, 1800))}`; }).catch(() => {});
+}
+// Siempre en español: es para quien arregla la página
+async function informe(enteros) {
+  const l = marcados().filter(x => !x.n.arreglado), textos = new Map(); for (const k of new Set(l.map(x => x.k))) textos.set(k, await almacen.texto(k) ?? '');
+  const cerca = ({ k, n }) => textos.get(k).split(/\r\n|\r|\n/).slice(Math.max(0, n.linea - 4), n.linea + 3).map((x, q) => `   ${Math.max(0, n.linea - 4) + q + 1}: ${x}`).join('\n');
+  return `Errores de Pokereplay TCG\n\n${l.map((x, q) => `${q + 1}. ${x.p.yo} contra ${x.p.rival}, línea ${x.n.linea}\n   Qué pasa: ${x.n.texto}\n${cerca(x)}`).join('\n\n')}\n`
+    + (enteros ? [...textos].map(([k, t]) => `\n=== Historial contra ${almacen.partidas.get(k).rival} ===\n${t.trim()}\n`).join('') : '');
+}
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* sin permiso: se prueba a la antigua */ }
+  const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const bien = document.execCommand('copy'); a.remove(); return bien;
+}
+$('informe').onclick = async () => { const bien = await informe(true).then(copiar).catch(() => false); $('msgInf').textContent = bien ? tx('Informe copiado. Pégalo en el chat.') : tx('No se ha podido copiar. Inténtalo de nuevo.'); };
+$('listaErrores').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d || !(await abrirGuardada(d.k))) return; const k = jugadas.findIndex(g => g.some(q => P.eventos[q].linea === +d.l)); verInicio(false); if (k >= 0) ir(k); };
+
 $('irInicio').onclick = () => verInicio(true); $('iniVer').onclick = () => verInicio(false);
-$('iniNueva').onclick = () => $('abrir').showModal(); $('iniLista').onclick = () => $('partidas').click();
+$('iniLista').onclick = () => $('partidas').click(); $('iniCargar').onclick = () => importar([$('iniTexto').value]); $('iniElegir').onclick = () => $('archivo').click();
+$('iniIdioma').onchange = e => { const o = { ...opc, idioma: e.target.value }; aplicar(o, 'idioma'); recordar(o); almacen.opciones(o); };
 $('ej1').onclick = () => ejemplo(1, 0).then(() => R && verInicio(false)); $('ej2').onclick = () => ejemplo(2, 0).then(() => R && verInicio(false));
 // Deslizar el dedo sobre el tablero: jugada siguiente o anterior
 let dedo = null;
@@ -332,7 +384,7 @@ $('tira').onclick = e => { const b = e.target.closest('[data-t]'); if (b) irTurn
 $('turnos').onchange = e => irTurno(+e.target.value);
 $('barra').oninput = e => ir(+e.target.value);
 $('tablero').addEventListener('click', e => { const c = e.target.closest('[data-uid]'), d = e.target.closest('.descartes');
-  if (c) fichaPokemon(c.dataset.uid); else if (d) { const j = d.closest('.lado').dataset.j, l = actual().estado.jugadores[j].descartes; hoja(`Descartes de ${j}`, l.length ? contar(l) : '<p>No hay cartas.</p>'); } });
+  if (c) fichaPokemon(c.dataset.uid); else if (d) { const j = d.closest('.lado').dataset.j, l = actual().estado.jugadores[j].descartes; hoja(tx('Descartes de {0}', j), l.length ? contar(l) : `<p>${tx('No hay cartas.')}</p>`); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; ir(+b.dataset.i); $('revision').close(); if (innerWidth < 1100) document.body.classList.add('sinTexto'); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('.cerrar')) d.close(); }));
 // Cada animación tiene su tamaño: se agranda en proporción a la carta, así un Dreepy sigue siendo menor que un Dragapult
@@ -346,11 +398,13 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown') { e.preventDefault(); if ([...$('tira').children].some(x => +x.dataset.t === t + 1)) irTurno(t + 1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); irTurno(i > cab && cab >= 0 ? t : Math.max(0, t - 1)); }   // primero al principio de este turno
   else if (e.key.toLowerCase() === 'n') { e.preventDefault(); abrirNota(); }
+  else if (e.key.toLowerCase() === 'e') { e.preventDefault(); abrirNota('error'); }
   else if (e.key.toLowerCase() === 'r') { e.preventDefault(); abrirBalance(); }
   else if (e.key.toLowerCase() === 'o') { e.preventDefault(); abrirOpciones(); }
   else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); alternar(); }
 });
 
+prepararApp($('iniApp'), t => tx(t));
 const arrancar = async d => {
   if (innerWidth < 1100) ponerTexto(false);
   aplicar(opc); await cargarDatos();
