@@ -5,6 +5,7 @@ Pega el historial de Pokémon TCG Live y repasa la partida en un tablero animado
 - Funciona en el navegador, sin cuenta ni instalación. Las partidas y las notas se quedan en tu navegador.
 - Está en versión Alpha: puede tener errores.
 - La web está en español, inglés, japonés y alemán. De momento solo lee historiales en español.
+- Lee los historiales con el código de cada carta, como `(sv6_17) Applin`, y también los que solo llevan el nombre.
 - La mano del rival, los premios y el orden del mazo salen boca abajo si el historial no los dice.
 
 ## Probarla en tu ordenador
@@ -27,4 +28,4 @@ No usa librerías ni hay que compilar nada. En `herramientas/` están los progra
 
 ## Créditos
 
-Proyecto de un aficionado, sin relación con Nintendo, Creatures, GAME FREAK ni The Pokémon Company. Pokémon y las ilustraciones de las cartas son de sus dueños. Las animaciones vienen de [Pokémon Showdown](https://pokemonshowdown.com) y los datos y dibujos de las cartas, de [TCGdex](https://tcgdex.dev).
+Proyecto de un aficionado, sin relación con Nintendo, Creatures, GAME FREAK ni The Pokémon Company. Pokémon y las ilustraciones de las cartas son de sus dueños. Las animaciones vienen de [Pokémon Showdown](https://pokemonshowdown.com) y los datos y dibujos de las cartas, de [TCGdex](https://tcgdex.dev). Las letras en píxeles de la portada son Tiny5 y DotGothic16, con licencia SIL OFL (en `licencias/`).

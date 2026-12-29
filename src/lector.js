@@ -1,5 +1,6 @@
 // LECTOR: convierte el historial de Pokémon TCG Live (español) en una lista de eventos.
 // Solo contiene formatos vistos en historiales reales. Lo demás sale como "desconocida".
+import { conCodigo, sinCodigos } from './nombres.js';
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const num = s => (/^una?$/i.test(s) ? 1 : parseInt(s, 10));
@@ -63,7 +64,7 @@ const REGLAS = [
   ['Los efectos de (.+) no han afectado a (.+)\\.', m => ({ tipo: 'info' })],
   ['(.+) no puede verse afectado por las Condiciones Especiales\\.', () => ({ tipo: 'info' })],
   ['Resumen del daño:', () => ({ tipo: 'resumen' })],
-  ['(Te has rendido)\\. (J) ha ganado\\.', m => ({ tipo: 'victoria', j: m[2], motivo: m[1] })],
+  ['(Te has rendido|El rival se ha rendido)\\. (J) ha ganado\\.', m => ({ tipo: 'victoria', j: m[2], motivo: m[1] })],
   ['(Todas las cartas de Premio cogidas)\\. (J) ha ganado\\.', m => ({ tipo: 'victoria', j: m[2], motivo: m[1] })],
 ];
 
@@ -84,20 +85,21 @@ export function leer(texto) {
     const linea = i + 1;
     if (l.startsWith('•')) {                       // detalle: cartas o desglose del daño
       const d = l.slice(1).trim(), ult = eventos[eventos.length - 1];
-      if (ult?.tipo === 'resumen') (ult.desglose ??= []).push(d);
-      else if (ult && ult.tipo !== 'desconocida') (ult.cartas ??= []).push(...d.split(', '));
-      else eventos.push({ tipo: 'desconocida', texto: d, linea, turno, padre: padre?.id ?? null, id: eventos.length });
+      if (ult?.tipo === 'resumen') (ult.desglose ??= []).push(sinCodigos(d));
+      else if (ult && ult.tipo !== 'desconocida') (ult.cartas ??= []).push(...d.split(', ').map(conCodigo));
+      else eventos.push({ tipo: 'desconocida', texto: sinCodigos(d), linea, turno, padre: padre?.id ?? null, id: eventos.length });
       if (ult) (ult.lineasDetalle ??= []).push(linea);
       return;
     }
     const sub = /^[-*–]\s/.test(l), t = sub ? l.slice(1).trim() : l;
     let datos = null;
     for (const [re, f] of reglas) { const m = t.match(re); if (m) { datos = f(m); break; } }
+    if (datos) { for (const c of ['carta', 'pokemon', 'objetivo', 'sale']) if (datos[c]) datos[c] = conCodigo(datos[c]); if (datos.cartas) datos.cartas = datos.cartas.map(conCodigo); if (datos.opcion) datos.opcion = sinCodigos(datos.opcion); }
     // Un nombre de carta nunca contiene un verbo: si lo hay, es una frase nueva que se ha leído a medias
     if (datos && [datos.carta, datos.pokemon, datos.objetivo, ...(datos.cartas ?? [])].some(c => / (ha|han|se ha|pasa) /.test(c ?? ''))) datos = null;
     datos ??= { tipo: 'desconocida' };
     if (datos.tipo === 'turno') turno++;
-    const ev = { ...datos, id: eventos.length, linea, texto: t, turno, sub, padre: sub && padre ? padre.id : null };
+    const ev = { ...datos, id: eventos.length, linea, texto: sinCodigos(t), turno, sub, padre: sub && padre ? padre.id : null };
     if (!sub) padre = ev;
     eventos.push(ev);
   });

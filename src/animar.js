@@ -1,5 +1,6 @@
 // ANIMAR: mueve las piezas de un estado al siguiente. Nunca decide el tablero: al acabar o al
 // interrumpirse, el visor pinta el estado exacto que ha calculado estado.js.
+import { igual, soloNombre } from './nombres.js';
 import { tx } from './idiomas.js';
 import { mini, grande, orbe, datos, esEnergia } from './cartas.js';
 
@@ -28,7 +29,7 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
     d.remove();
   }
   // La carta que sale de la mano deja de verse en ella mientras vuela
-  const sacar = (j, cartas) => { for (const c of cartas ?? []) { const m = [...zona(j, 'mano').querySelectorAll('.mini')].find(x => x.title === c && x.style.visibility !== 'hidden'); if (m) m.style.visibility = 'hidden'; } };
+  const sacar = (j, cartas) => { for (const c of cartas ?? []) { const m = [...zona(j, 'mano').querySelectorAll('.mini')].find(x => x.dataset.c === c && x.style.visibility !== 'hidden'); if (m) m.style.visibility = 'hidden'; } };
   const varias = (n, cartas, de, a, op = {}) => Promise.all(Array.from({ length: Math.min(n, 10) }, (_, k) => volar(mini(cartas?.[k]), de, a, { delay: k * 70, giro: 6, ...op })));
 
   // Al repintar, lo que ha cambiado de sitio se desliza desde donde estaba
@@ -98,10 +99,10 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
         return repintar();
       }
       case 'recuperar': await volar(mini(ev.carta), el ? rect(el) : Z('descartes'), Z('mano'), { ms: 520 }); return repintar();
-      case 'jugar': if (previo?.estado.estadio?.carta === ev.carta) return mover(document.getElementById('estadio'), [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 460);
+      case 'jugar': if (igual(previo?.estado.estadio?.carta, ev.carta)) return mover(document.getElementById('estadio'), [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 460);
         sacar(ev.j, [ev.carta]); await ensenar(ev.carta, Z('mano'), Z('descartes')); return repintar();
       case 'estadio': sacar(ev.j, [ev.carta]); await ensenar(ev.carta, Z('mano'), rect(document.getElementById('estadio'))); repintar(); return onda(rect(document.getElementById('estadio')), 'entrenador');
-      case 'activar': if (previo?.estado.estadio?.carta !== ev.carta) return repintar(); return mover(document.getElementById('estadio'), [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 460);
+      case 'activar': if (!igual(previo?.estado.estadio?.carta, ev.carta)) return repintar(); return mover(document.getElementById('estadio'), [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 460);
       case 'unir': {
         const delMazo = ev.sub && previo && paso.estado.jugadores[ev.j].mazo < previo.estado.jugadores[ev.j].mazo;
         const deDesc = ev.sub && previo && paso.estado.jugadores[ev.j].descartes.length < previo.estado.jugadores[ev.j].descartes.length;
@@ -146,7 +147,7 @@ export function crearAnimador({ capa, zona, pk, pintar, vel, lado }) {
         await Promise.all((ev.cartas ?? []).slice(0, 8).map((c, n) => volar(esEnergia(c) ? `<span class="orbeG">${orbe(c)}</span>` : mini(c), de, Z('descartes'), { delay: n * 70, ms: 400 }))); return repintar();
       }
       case 'premio': await varias(ev.n, null, Z('premios'), Z('mano'), { ms: 640, s0: .7 }); return repintar();
-      case 'cartaPremio': repintar(); return ev.carta ? rotulo(Z('mano'), ev.carta, 'habilidad', 700) : undefined;
+      case 'cartaPremio': repintar(); return ev.carta ? rotulo(Z('mano'), soloNombre(ev.carta), 'habilidad', 700) : undefined;
       case 'moneda': return cartel(ev.resultado === 'cara' ? tx('Moneda: cara') : tx('Moneda: cruz'), 'moneda', 1100);
       case 'victoria': repintar(); for (let n = 0; n < 5; n++) setTimeout(() => !ficha?.fin && chispas(Z('activo'), ['planta', 'fuego', 'agua', 'rayo', 'psiquico'][n], 18, 260), n * 130 / vel()); return cartel(tx('Gana {0}', ev.j), 'gana', 2000);
       default: return repintar();

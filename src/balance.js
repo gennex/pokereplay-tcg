@@ -1,6 +1,6 @@
 // BALANCE: resume la partida turno a turno a partir de los eventos y los estados ya calculados.
 // Solo cuenta lo que dice el historial. No juzga si una jugada fue buena.
-import { h, esEnergia } from './cartas.js';
+import { h, esEnergia, soloNombre } from './cartas.js';
 import { tx } from './idiomas.js';
 
 export function calcularBalance(P, R, [rival, yo]) {
@@ -14,7 +14,7 @@ export function calcularBalance(P, R, [rival, yo]) {
       // Quien empieza no puede atacar en el turno 1, y el turno final puede quedar a medias
       sinAtaque: t > 1 && !acaba && !ataques.length, sinEnergia: !acaba && !ev.some(e => e.tipo === 'unir' && !e.sub && e.j === j && esEnergia(e.carta)) });
   }
-  const dano = j => { const m = new Map(); P.eventos.forEach(e => { if (e.tipo === 'ataque' && e.j === j) m.set(e.pokemon, (m.get(e.pokemon) ?? 0) + e.dano); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const dano = j => { const m = new Map(); P.eventos.forEach(e => { if (e.tipo === 'ataque' && e.j === j) m.set(soloNombre(e.pokemon), (m.get(soloNombre(e.pokemon)) ?? 0) + e.dano); }); return [...m].sort((a, b) => b[1] - a[1]); };
   const v = P.eventos.find(e => e.tipo === 'victoria');
   return { yo, rival, turnos, gana: v?.j ?? null, motivo: v?.motivo ?? '', dano: { [yo]: dano(yo), [rival]: dano(rival) }, perdidos: j => P.eventos.filter(e => e.tipo === 'ko' && e.j === j).length };
 }
@@ -44,7 +44,7 @@ export function pintarBalance(B, ancho) {
     const falta = [q.sinAtaque && tx('Sin ataque con daño'), q.sinEnergia && tx('No unió Energía')].filter(Boolean);
     return `<li><button type="button" class="${q.j === B.yo ? 'mio' : 'rival'}" data-q="${q.t}"><b class="num">${q.t}</b><span class="que"><strong>${h(q.j)}</strong>${golpes(q.ataques).map(g => `<span>${h(g)}</span>`).join('')}${falta.length ? `<em>${falta.join(' · ')}</em>` : ''}</span><span class="saldo">${marcas.map(m => `<b>${m}</b>`).join('')}<small>${q.premios[B.yo]}-${q.premios[B.rival]}</small></span></button></li>`; };
   const otro = B.gana === B.yo ? B.rival : B.yo, n = B.turnos.length;
-  const fin = B.gana ? tx(B.motivo === 'Te has rendido' ? '{0} gana {1} en {2} turnos, por rendición.' : '{0} gana {1} en {2} turnos.', `<strong>${h(B.gana)}</strong>`, `<strong>${u.premios[B.gana]}-${u.premios[otro]}</strong>`, n) : tx('Sin final tras {0} turnos.', n);
+  const fin = B.gana ? tx(/rendido/.test(B.motivo) ? '{0} gana {1} en {2} turnos, por rendición.' : '{0} gana {1} en {2} turnos.', `<strong>${h(B.gana)}</strong>`, `<strong>${u.premios[B.gana]}-${u.premios[otro]}</strong>`, n) : tx('Sin final tras {0} turnos.', n);
   return `<p class="titular">${fin} ${tx('Pokémon perdidos')}: ${h(B.yo)} ${B.perdidos(B.yo)}, ${h(B.rival)} ${B.perdidos(B.rival)}.</p>
 <h3>${tx('Premios cogidos en cada turno')}</h3><div class="grafica">${grafica(B, ancho)}</div>
 <h3>${tx('Tus turnos para revisar')}</h3><div class="mirar"><div><span>${tx('Sin ataque con daño')}</span>${botones(mios.filter(q => q.sinAtaque))}</div><div><span>${tx('Sin unir Energía de la mano')}</span>${botones(mios.filter(q => q.sinEnergia))}</div></div>

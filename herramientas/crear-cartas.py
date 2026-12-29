@@ -1,5 +1,6 @@
 # Crea datos/cartas.json (nombre -> tipo y PS) con la API de TCGdex, para las series sv y me.
-# Uso: python3 crear-cartas.py ../datos/cartas.json   (repetir cuando salga una expansión)
+# y datos/codigos.json (código de la carta -> tipo y PS exactos, y siglas de cada expansión).
+# Uso: python3 crear-cartas.py ../datos/cartas.json ../datos/codigos.json   (repetir cuando salga una expansión)
 import json, re, subprocess, sys, urllib.parse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,19 @@ for (k, v, _), cartas in zip(trabajos, res):
     print(k, v, len(cartas), file=sys.stderr)
     for c in cartas:
         if re.match(r'(sv|me|30th)', c['id']): D[c['name'].replace('\u2019', "'").strip()][k].add(v); (k == 't') and D[c['name'].replace('\u2019', "'").strip()]['ids'].append(c['id'])
+# Los historiales nuevos dicen qué carta es: (sv8-5_174) es la 174 de sv08.5. Se guarda como sets[sv8-5].cartas[174]
+porId = defaultdict(dict)
+for (k, v, _), cartas in zip(trabajos, res):
+    for c in cartas:
+        if k != 'c' and re.match(r'(sv|me)', c['id']): porId[c['id']][k] = v
+def juego(ident): m = re.match(r'([a-z]+)(\d*)(?:\.(\w+))?$', ident); return m[1] + (str(int(m[2])) if m[2] else '') + (f'-{m[3]}' if m[3] else '')
+sets = {}
+for x in g('sets'):
+    if re.match(r'(sv|me)', x['id']): sets[x['id']] = {'siglas': (g('sets/' + x['id']).get('abbreviation') or {}).get('official'), 'cartas': {}}
+for i, d in sorted(porId.items()):
+    s, n = i.rsplit('-', 1)
+    if 't' in d and s in sets: sets[s]['cartas'][n.lstrip('0')] = [d['t'], int(d['h']) if 'h' in d else None]
+json.dump({juego(s): d for s, d in sets.items()}, open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
 sal = {}
 for n in sorted(D):
     d = D[n]

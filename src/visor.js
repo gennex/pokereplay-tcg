@@ -1,7 +1,8 @@
 // VISOR: dibuja el estado de cada jugada y maneja los controles. No calcula nada de la partida.
+import { carta, bola, destello } from './pixeles.js';
 import { leer } from './lector.js';
 import { calcular } from './estado.js';
-import { h, cargarDatos, prepararCartas, datos, mini, ilustracion, pokemonQuietos, figura, traerFiguras, crearPokemon, actualizarPokemon } from './cartas.js';
+import { h, cargarDatos, prepararCartas, datos, mini, ilustracion, edicion, soloNombre, pokemonQuietos, estiloPokemon, pixelado, traerPixelados, orbe, figura, traerFiguras, crearPokemon, actualizarPokemon } from './cartas.js';
 import { crearAnimador } from './animar.js';
 import { lente } from './cristal.js';
 import { separar, abrirArchivo, nombreDe, descargar, hacerCopia, leerCopia } from './archivos.js';
@@ -76,19 +77,30 @@ function pintar(k, toca = new Set(R.pasos[k].uid ? [R.pasos[k].uid] : [])) {
   const lugar = e.estadio && ilustracion(e.estadio.carta); $('estadio').classList.toggle('conFoto', !!lugar); $('estadio').style.backgroundImage = lugar ? `url(${lugar})` : '';
   cambiar($('estadio'), e.estadio ? `<b>${h(e.estadio.carta)}</b><span>${tx('Estadio de {0}', h(e.estadio.j))}</span>` : `<span>${tx('Sin Estadio')}</span>`);
 }
+const carril = $('tira').firstElementChild, [cuerpo, gota] = ['fondoGota', 'burbuja'].map(c => { const g = document.createElement('i'); g.className = c; g.ariaHidden = 'true'; return g; });
+// La burbuja de la tira va al turno actual. La primera vez, y al cambiar el ancho, sin deslizarse.
+function burbuja(deslizar = true) {
+  const x = $('tira').querySelector('[aria-current]'); if (!x || !x.offsetWidth) return;
+  const va = deslizar && carril.style.getPropertyValue('--bx') && !sinAnimar();
+  // Al moverse se levanta y se estira, como una gota
+  if (va) for (const g of [cuerpo, gota]) g.animate([{ scale: 1 }, { scale: '1.22 1.1', offset: .35 }, { scale: '.96 1.02', offset: .75 }, { scale: 1 }], { duration: 520, easing: 'ease-out' });
+  gota.className = `burbuja ${x.className}${va ? ' va' : ''}`;
+  carril.style.setProperty('--bx', `${x.offsetLeft}px`); carril.style.setProperty('--bw', `${x.offsetWidth}px`);
+}
+new ResizeObserver(() => burbuja(false)).observe($('tira'));
 function pintarJugada() { pintar(jugadas[i][jugadas[i].length - 1], new Set(jugadas[i].map(k => R.pasos[k].uid).filter(Boolean))); }
 
 // --- Texto y posición ----------------------------------------------------------------------------
 function decir(k) {
   const g = jugadas[i], e = P.eventos[k], cab = P.eventos[g[0]];
-  $('frase').textContent = cab.texto; $('notaVista').textContent = ''; $('subfrase').textContent = k === g[0] ? '' : e.texto + (e.lineasDetalle && e.cartas ? `: ${e.cartas.join(', ')}` : '');
+  $('frase').textContent = cab.texto; $('notaVista').textContent = ''; $('subfrase').textContent = k === g[0] ? '' : e.texto + (e.lineasDetalle && e.cartas ? `: ${e.cartas.map(soloNombre).join(', ')}` : '');
 }
 function marcar() {
   const T = $('texto'), b = T.children[i];
   T.querySelectorAll('.ya').forEach(x => { x.classList.remove('ya'); x.removeAttribute('aria-current'); });
   b.classList.add('ya'); b.setAttribute('aria-current', 'true'); T.scrollTop = b.offsetTop - T.clientHeight / 3;
   const turno = P.eventos[jugadas[i][0]].turno; $('turnos').value = turno;
-  for (const x of $('tira').children) { const si = +x.dataset.t === turno; if (si !== x.hasAttribute('aria-current')) { x.toggleAttribute('aria-current', si); if (si) $('tira').scrollLeft = x.offsetLeft - $('tira').clientWidth / 2; } } $('barra').value = i; $('barra').style.setProperty('--p', `${i / (jugadas.length - 1) * 100}%`);
+  for (const x of carril.querySelectorAll('button')) { const si = +x.dataset.t === turno; if (si !== x.hasAttribute('aria-current')) { x.toggleAttribute('aria-current', si); if (si) { carril.scrollLeft = x.offsetLeft - carril.clientWidth / 2; burbuja(); } } } $('barra').value = i; $('barra').style.setProperty('--p', `${i / (jugadas.length - 1) * 100}%`);
   $('barra').setAttribute('aria-valuetext', tx('Jugada {0} de {1}', i + 1, jugadas.length)); $('pos').textContent = `${i + 1} / ${jugadas.length}`;
   $('ant').disabled = i === 0; $('sig').disabled = i === jugadas.length - 1;
   $('anotar').classList.toggle('con', notas.has(i)); $('anotar').setAttribute('aria-label', notas.has(i) ? tx('Editar la nota de esta jugada') : tx('Escribir una nota en esta jugada'));
@@ -128,13 +140,13 @@ function alternar() {
 const siguiente = () => { if (R) { parar(); avanzar(); } };
 const irTurno = t => ir(t ? jugadas.findIndex(g => P.eventos[g[0]].tipo === 'turno' && P.eventos[g[0]].turno === t) : 0);
 
-const contar = l => { const m = new Map(); l.forEach(c => m.set(c, (m.get(c) || 0) + 1)); return `<div class="lista">${[...m].map(([c, k]) => `<div>${mini(c)}<span>${h(c)}</span>${k > 1 ? `<b>×${k}</b>` : ''}</div>`).join('')}</div>`; };
+const contar = l => { const m = new Map(); l.forEach(c => m.set(c, (m.get(c) || 0) + 1)); return `<div class="lista">${[...m].map(([c, k]) => `<div>${mini(c)}<span>${h(c)}${edicion(c) && ` <small>${edicion(c)}</small>`}</span>${k > 1 ? `<b>×${k}</b>` : ''}</div>`).join('')}</div>`; };
 function hoja(titulo, html) { parar(); $('fichaT').textContent = titulo; $('fichaC').innerHTML = html; $('ficha').showModal(); }
 const actual = () => R.pasos[jugadas[i][jugadas[i].length - 1]];
 function fichaPokemon(uid) {
   const x = Object.values(actual().estado.jugadores).flatMap(p => [p.activo, ...p.banca]).find(p => p?.uid === uid); if (!x) return;
   const { tipo, ps } = datos(x.nombre);
-  hoja(x.nombre, `<p>${tipo ? tx('Tipo: {0}.', tx(tipo)) : tx('Hay versiones de varios tipos y la partida no aclara cuál es.')} ${ps ? `${tx('{0} PS', ps)}. ` : ''}${x.dano ? tx('Lleva {0} de daño.', x.dano) : tx('Sin daño.')}</p>`
+  hoja(soloNombre(x.nombre), `<p>${edicion(x.nombre) && `${tx('Carta: {0}.', edicion(x.nombre))} `}${tipo ? tx('Tipo: {0}.', tx(tipo)) : tx('Hay versiones de varios tipos y la partida no aclara cuál es.')} ${ps ? `${tx('{0} PS', ps)}. ` : ''}${x.dano ? tx('Lleva {0} de daño.', x.dano) : tx('Sin daño.')}</p>`
     + (actual().enDuda.includes(uid) ? `<p>${tx('Dudoso: el texto no distingue entre varios Pokémon iguales. Se muestra lo más probable.')}</p>` : '')
     + (x.unidas.length ? `<h3>${tx('Cartas unidas')}</h3>${contar(x.unidas)}` : '') + (x.pila.length > 1 ? `<h3>${tx('Evolucionó desde')}</h3>${contar(x.pila.slice(0, -1))}` : ''));
 }
@@ -153,7 +165,7 @@ function cargar(t, en = 0) {
       if (v.tipo === 'turno') return `<span class="cab"><b>${tx('Turno {0}', v.turno)}</b> ${h(v.j)}</span>${balance(v.turno)}`;
       return `<span class="${v.sub ? 'sub' : ''}">${h(v.texto)}${d ? `<small>${d.map(h).join(', ')}</small>` : ''}</span>`; }).join('')}<em class="nota"></em></button>`; }).join('');
   $('turnos').innerHTML = `<option value="0">${tx('Inicio')}</option>` + p.eventos.filter(e => e.tipo === 'turno').map(e => `<option value="${e.turno}">T${e.turno}: ${h(e.j)}</option>`).join('');
-  $('tira').innerHTML = `<button data-t="0" aria-label="${tx('Inicio de la partida')}">${tx('Inicio')}</button>` + p.eventos.filter(e => e.tipo === 'turno').map(e => `<button data-t="${e.turno}" class="${e.j === yo ? 'mio' : 'rival'}" aria-label="${tx('Turno {0}: {1}', e.turno, h(e.j))}" title="${tx('Turno {0}: {1}', e.turno, h(e.j))}">${e.turno}</button>`).join('');
+  carril.innerHTML = `<button data-t="0" aria-label="${tx('Inicio de la partida')}">${tx('Inicio')}</button>` + p.eventos.filter(e => e.tipo === 'turno').map(e => `<button data-t="${e.turno}" class="${e.j === yo ? 'mio' : 'rival'}" aria-label="${tx('Turno {0}: {1}', e.turno, h(e.j))}" title="${tx('Turno {0}: {1}', e.turno, h(e.j))}">${e.turno}</button>`).join(''); carril.prepend(cuerpo); carril.append(gota);
   $('barra').max = jugadas.length - 1;
   const ver = l => { const k = p.eventos.findIndex(e => e.linea === l || e.lineasDetalle?.includes(l)); return k < 0 ? '' : `<button data-i="${jugadas.findIndex(g => g.includes(k))}">${tx('Ver')}</button>`; };
   const lista = a => a.map(x => `<li><span>${h(tx(x.texto))}</span>${ver(x.linea)}</li>`).join('');
@@ -200,25 +212,40 @@ async function guardarNota(texto) {
 // --- Mis partidas ----------------------------------------------------------------------------------
 function resumir() {
   const [rival, yo] = orden(), fin = R.pasos[R.pasos.length - 1].estado;
-  const principal = j => { const m = {}; P.eventos.forEach(e => { if (e.tipo === 'ataque' && e.j === j) m[e.pokemon] = (m[e.pokemon] ?? 0) + e.dano; }); return Object.keys(m).sort((a, b) => m[b] - m[a])[0] ?? ''; };
+  // El Pokémon que más daño ha hecho a la otra parte: ataques y contadores que ponen sus ataques o habilidades
+  const m = { [yo]: {}, [rival]: {} }, suma = (j, x, d) => { const n = soloNombre(x); if (m[j]) m[j][n] = (m[j][n] ?? 0) + d; };
+  P.eventos.forEach((e, k) => {
+    if (e.tipo === 'ataque') suma(e.j, e.pokemon, e.dano);
+    const q = e.tipo === 'contadores' && e.padre !== null && P.eventos[e.padre]; if (!q || !['ataque', 'usar'].includes(q.tipo)) return;
+    const uid = R.pasos[k].uid, js = R.pasos[k].estado.jugadores, de = Object.keys(js).find(j => [js[j].activo, ...js[j].banca].some(x => x?.uid === uid)); if (de && de !== q.j) suma(q.j, q.pokemon, e.n * 10);
+  });
+  // Quien no llega a hacer daño sale con el Pokémon que más tiempo estuvo de Activo
+  const principal = j => { let l = m[j]; if (!Object.keys(l).length) { l = {}; R.pasos.forEach(({ estado: s }) => { const a = s.jugadores[j].activo; if (a) { const n = soloNombre(a.nombre); l[n] = (l[n] ?? 0) + 1; } }); } return Object.keys(l).sort((a, b) => l[b] - l[a])[0] ?? ''; };
   return { yo, rival, gana: fin.ganador ? fin.ganador === yo : null, premios: [yo, rival].map(j => 6 - fin.jugadores[j].premios), pokemon: [principal(yo), principal(rival)], creada: new Date().toISOString(), notas: {} };
 }
 const LUGAR = { conectando: 'Buscando tus partidas guardadas…', cuenta: 'Se guardan en tu cuenta y solo las ves tú.', navegador: 'Se guardan solo en este navegador.', cortado: 'Se ha perdido la conexión con tus partidas guardadas. Recarga la página.', ninguno: 'Este navegador no permite guardar partidas.' };
 let quitar = null;                                       // partida pendiente de confirmar que se elimina
 const dia = f => f.toLocaleDateString(idioma(), { day: 'numeric', month: 'long' });
+// Los dos Pokémon de una partida, en pequeño: el tuyo, un guion y el del rival
+const pareja = p => { const uno = x => (x ? `<i class="t-${datos(x).clase}">${figura(x)}</i>` : ''), [a, b] = p.pokemon ?? []; return a || b ? `<span class="pareja" aria-hidden="true">${uno(a)}${a && b ? '<span>-</span>' : ''}${uno(b)}</span>` : ''; };
+let figurasLista = '';
 function listar() {
   $('lugar').textContent = tx(LUGAR[almacen.lugar]);
   const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)));
   $('ejemplos').hidden = l.length > 0; $('todas').hidden = l.length < 2; $('iniLista').hidden = !l.length;
   $('lista').innerHTML = l.map(([k, p]) => { const n = notasDe(p).length, f = new Date(p.creada), r = p.gana === true ? [tx('Ganada'), 'bien'] : p.gana === false ? [tx('Perdida'), 'mal'] : [tx('Sin final'), ''];
     return `<li class="${k === id ? 'esta' : ''}">${k === quitar ? `<span>${tx(n ? '¿Eliminar esta partida y sus notas? No se puede deshacer.' : '¿Eliminar esta partida? No se puede deshacer.')}</span><button data-si="${h(k)}">${tx('Eliminar')}</button><button data-no>${tx('No')}</button>`
-      : `<button class="abre" data-abre="${h(k)}"><strong>${tx('Contra {0}', h(p.rival))}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${p.pokemon?.[1] ? `, ${tx('{0} contra {1}', h(p.pokemon[0] || p.yo), h(p.pokemon[1]))}` : ''}</small><small>${isNaN(f) ? '' : tx('Añadida el {0}', dia(f))}${n ? `, ${cuantas(n, '{0} nota', '{0} notas')}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="${tx('Exportar en .txt la partida contra {0}', h(p.rival))}">${tx('Exportar .txt')}</button><button class="quita" data-quita="${h(k)}" aria-label="${tx('Eliminar partida contra {0}', h(p.rival))}">${tx('Eliminar')}</button>`}</li>`; }).join('');
+      : `<button class="abre" data-abre="${h(k)}">${pareja(p)}<strong>${tx('Contra {0}', h(p.rival))}${k === id ? ` <em>(${tx('abierta')})</em>` : ''}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${p.pokemon?.[1] ? `, ${tx('{0} contra {1}', h(p.pokemon[0] || p.yo), h(p.pokemon[1]))}` : ''}</small><small>${isNaN(f) ? '' : tx('Añadida el {0}', dia(f))}${n ? `, ${cuantas(n, '{0} nota', '{0} notas')}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="${tx('Exportar en .txt la partida contra {0}', h(p.rival))}">${tx('Exportar .txt')}</button><button class="quita" data-quita="${h(k)}" aria-label="${tx('Eliminar partida contra {0}', h(p.rival))}">${tx('Eliminar')}</button>`}</li>`; }).join('');
+  const nombres = l.flatMap(x => x[1].pokemon ?? []).filter(Boolean), marca = nombres.join();
+  if (marca !== figurasLista) { figurasLista = marca; traerFiguras(nombres).then(listar); }
 }
 // --- Opciones ------------------------------------------------------------------------------------
 const cuantas = (n, una, varias) => tx(n === 1 ? una : varias, n);
 const PAUSA = { nunca: 'La partida se reproduce de principio a fin.', turno: 'Se para al empezar cada turno.', ko: 'Se para después de cada KO.', nota: 'Se para en las jugadas que tienen una nota tuya.' };
 const panel = crearPanel($('opF'), (o, cual) => { aplicar(o, cual); recordar(o); almacen.opciones(o); });
 const ponerTexto = si => { document.body.classList.toggle('sinTexto', !si); $('verTexto').setAttribute('aria-pressed', String(si)); };
+// Con una animación a medias, se espera a que acabe
+const repintar = () => { if (document.body.dataset.anima) setTimeout(repintar, 150); else pintarJugada(); };
 function aplicar(o, cual = '') {                         // cual: la que se acaba de tocar; vacío al abrir la página
   const antes = opc; opc = o; panel.enseñar(o); const R0 = document.documentElement;
   R0.dataset.tema = o.tema; document.body.classList.toggle('sinDudas', !o.dudas); document.body.classList.toggle('cartasG', o.cartas === 'grande');
@@ -226,7 +253,8 @@ function aplicar(o, cual = '') {                         // cual: la que se acab
   $('pausaX').textContent = tx(PAUSA[o.pausa]); $('cartasX').textContent = o.cartas === 'grande' ? tx('El texto original empieza oculto y los controles van en una sola línea.') : '';
   if (!cual || antes.vel !== o.vel) $('vel').value = o.vel;
   if (cual ? antes.cartas !== o.cartas : o.cartas === 'grande') ponerTexto(o.cartas !== 'grande' && innerWidth >= 1100);
-  if (!cual || antes.mueve !== o.mueve) pokemonQuietos(!o.mueve).then(() => { if (!R) return; if (!document.body.dataset.anima) pintarJugada(); if (enInicio()) pintarInicio(); });
+  if (!cual || antes.mueve !== o.mueve || antes.dibujo !== o.dibujo) Promise.all([pokemonQuietos(!o.mueve), estiloPokemon(o.dibujo === 'pixel')]).then(() => { if (!R) return; repintar(); listar(); if (enInicio()) pintarInicio(); });
+  for (const e of ['duelo', 'escena']) $(e).classList.toggle('quieta', sinAnimar());
   if (cual && otro) listar();
   if (R && (antes.nombre !== o.nombre || otro)) { cargar(fuente, i); if (enInicio()) pintarInicio(); }
 }
@@ -315,13 +343,28 @@ document.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes(
 document.addEventListener('drop', e => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); parar(); if (!enInicio() && !document.querySelector('dialog[open]')) $('abrir').showModal(); importarArchivos(e.dataTransfer.files); });
 
 // --- Inicio ----------------------------------------------------------------------------------------
-function verInicio(si) { document.body.classList.toggle('enInicio', si); if (si) { parar(); pintarInicio(); } else $('titulo').textContent = tx('{0} contra {1}', orden()[1], orden()[0]); }
+function verInicio(si) { document.body.classList.toggle('enInicio', si); if (si) { parar(); pintarInicio(); } else { revisando = true; $('titulo').textContent = tx('{0} contra {1}', orden()[1], orden()[0]); } }
 function pintarInicio() { escena(); tarjetas(); errores(); }
-// El golpe más fuerte de la partida abierta, con el tablero tal como estaba justo antes
+// Portada: Gengar contra Nidorino hasta que se abre una partida. Datos de sus cartas de «151»; el movimiento está en estilo.css
+const LUCHAN = [
+  { sitio: 'geng', pk: 'Gengar', fase: 'Fase 2', ps: 130, tipo: 'Psíquica', ataques: [['Poltergeist', '50×', ['Psíquica']], ['Embestida Hueca', '110', ['Psíquica', 'Incolora']]], debil: 'Oscura', retirada: 0 },
+  { sitio: 'nido', pk: 'Nidorino', fase: 'Fase 1', ps: 90, tipo: 'Oscura', ataques: [['Colmillo Afilado', '30', ['Oscura']], ['Cuernos Superpoderosos', '100', ['Oscura', 'Oscura', 'Incolora']]], debil: 'Lucha', retirada: 2 }];
+const lucha = traerPixelados(LUCHAN.map(c => c.pk)); let revisando = false;
+const orbes = l => l.map(bola).join('');
+function duelo() {
+  for (const c of LUCHAN) cambiar(document.querySelector(`.luchador.${c.sitio}`), `<div class="ficha" style="background-image:url(${carta(c.sitio)})"><div class="dentro"><div class="alto"><small>${tx(c.fase)}</small><b>${tx(c.pk)}</b><em>${tx('{0} PS', c.ps)}</em>${orbes([c.tipo])}</div>
+    ${c.ataques.map(([n, d, e]) => `<div class="ataque"><span>${orbes(e)}</span><b>${tx(n)}</b><em>${d}</em></div>`).join('')}<div class="pieC"><span>${tx('Debilidad')} ${orbes([c.debil])} ×2</span><span>${tx('Retirada')} ${orbes(Array(c.retirada).fill('Incolora')) || '–'}</span></div></div></div><span class="arte"></span><span class="impacto" style="background-image:url(${destello(c.sitio === 'geng' ? '#ffd23f' : '#c77dff')})"></span>`);
+  lucha.then(() => LUCHAN.forEach(c => cambiar(document.querySelector(`.luchador.${c.sitio} .arte`), pixelado(c.pk))));
+}
 function escena() {
+  $('duelo').hidden = revisando; $('escena').hidden = $('iniCerrar').hidden = !revisando; if (!revisando) $('escenaT').textContent = '';
+  if (revisando) golpe(); else { duelo(); for (const v of ['--pa', '--pb']) $('portada').style.removeProperty(v); }
   if (!R) return;
+  $('iniVer').hidden = false; $('iniVer').textContent = almacen.partidas.has(id) ? tx('Seguir contra {0}', orden()[0]) : tx('Ver un ejemplo');
+}
+// Con una partida abierta: el golpe más fuerte de la partida abierta, con el tablero tal como estaba justo antes
+function golpe() {
   const [rival, yo] = orden(), g = P.eventos.filter(e => e.tipo === 'ataque').sort((a, b) => b.dano - a.dano)[0], e = g && R.pasos[Math.max(0, g.id - 1)].estado;
-  $('iniVer').hidden = false; $('iniVer').textContent = almacen.partidas.has(id) ? tx('Seguir contra {0}', rival) : tx('Ver un ejemplo');
   $('escenaT').textContent = g ? tx('Turno {0}: {1}, {2} de daño', g.turno, g.ataque, g.dano) : '';
   if (!g) { $('escena').replaceChildren(); return; }
   const carta = (x, clase = '') => { const b = crearPokemon(''); actualizarPokemon(b, x, {}); const d = document.createElement('div'); d.className = `${b.className} ${clase}`; d.innerHTML = b.innerHTML; return d; };
@@ -372,6 +415,7 @@ $('informe').onclick = async () => { const bien = await informe(true).then(copia
 $('listaErrores').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d || !(await abrirGuardada(d.k))) return; const k = jugadas.findIndex(g => g.some(q => P.eventos[q].linea === +d.l)); verInicio(false); if (k >= 0) ir(k); };
 
 $('irInicio').onclick = () => verInicio(true); $('iniVer').onclick = () => verInicio(false);
+$('iniCerrar').onclick = () => { revisando = false; pintarInicio(); $('iniVer').focus(); };   // vuelve el combate de la portada
 $('iniLista').onclick = () => $('partidas').click(); $('iniCargar').onclick = () => importar([$('iniTexto').value]); $('iniElegir').onclick = () => $('archivo').click();
 $('iniIdioma').onchange = e => { const o = { ...opc, idioma: e.target.value }; aplicar(o, 'idioma'); recordar(o); almacen.opciones(o); };
 $('ej1').onclick = () => ejemplo(1, 0).then(() => R && verInicio(false)); $('ej2').onclick = () => ejemplo(2, 0).then(() => R && verInicio(false));
@@ -395,7 +439,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = P.eventos[jugadas[i][0]].turno, cab = jugadas.findIndex(g => P.eventos[g[0]].tipo === 'turno' && P.eventos[g[0]].turno === t);
   if (e.key === 'ArrowRight') siguiente(); else if (e.key === 'ArrowLeft') ir(i - 1);
-  else if (e.key === 'ArrowDown') { e.preventDefault(); if ([...$('tira').children].some(x => +x.dataset.t === t + 1)) irTurno(t + 1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); if ([...carril.querySelectorAll('button')].some(x => +x.dataset.t === t + 1)) irTurno(t + 1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); irTurno(i > cab && cab >= 0 ? t : Math.max(0, t - 1)); }   // primero al principio de este turno
   else if (e.key.toLowerCase() === 'n') { e.preventDefault(); abrirNota(); }
   else if (e.key.toLowerCase() === 'e') { e.preventDefault(); abrirNota('error'); }
@@ -416,6 +460,6 @@ const arrancar = async d => {
     const u = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)))[0];
     if (!R && !(u && await abrirGuardada(u[0])) && !R) await ejemplo(1, 0);
   }
-  document.querySelectorAll('.cristal').forEach(e => lente(e));
+  document.querySelectorAll('.cristal').forEach(e => lente(e)); lente(gota, { borde: 15, fuerza: 24, blur: 0 });
 };
 if (window.claude?.hot?.ready) window.claude.hot.ready(arrancar); else arrancar(window.claude?.hot?.data);
