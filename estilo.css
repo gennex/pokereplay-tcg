@@ -245,3 +245,5 @@ dialog{margin-bottom:12px;max-height:88dvh;padding:20px 18px}
 @media(prefers-contrast:more){.cristal,dialog{background:var(--solido)!important;box-shadow:0 0 0 2px var(--ink)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{transition:none!important;animation:none!important}}
 @media(max-width:560px){#lista .abre{flex:1 0 100%}}
+.pega .consejo{margin:10px 8px 2px;font-size:14px;line-height:1.4;color:#ffffffe6}.pega .consejo a{padding:4px 0;margin-left:2px}
+#ids{margin:18px 0 26px;padding:20px 24px;border-radius:24px;background:light-dark(#e6f4ec,#17332a);scroll-margin-top:84px}#ids h4{margin:0;font-size:19px;letter-spacing:-.01em}#ids p{margin:8px 0 0}
