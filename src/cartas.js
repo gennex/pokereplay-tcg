@@ -1,7 +1,7 @@
 // CARTAS: datos (tipo, PS, animación) y dibujo de cada carta genérica.
 import { tx } from './idiomas.js';
 import { soloNombre, codigoDe, enEspanol, ponerNombres, hayNombres, esEnergia, plano } from './nombres.js';
-import { real, prepararReales } from './reales.js';
+import { real, sinVersion, prepararReales } from './reales.js';
 export { soloNombre, esEnergia };
 export const h = s => soloNombre(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TIPO = { Planta: 'planta', Fuego: 'fuego', Agua: 'agua', Rayo: 'rayo', 'Psíquico': 'psiquico', 'Psíquica': 'psiquico', Lucha: 'lucha', Oscura: 'oscura', 'Metálica': 'metalica', 'Dragón': 'dragon', Incolora: 'incolora', Hada: 'hada' };
@@ -44,7 +44,7 @@ export async function prepararCartas(eventos, lengua = 'es') {
     [e.pokemon, e.objetivo, e.carta, ...(e.cartas ?? [])].forEach(n => n && nombres.add(n));
   }
   const sueltas = [...new Set([...nombres].map(n => FOTO[enEspanol(n)]).filter(x => x !== undefined))].map(n => bajar(`dibujos/${n}.json`, fotos));
-  partida = [...nombres]; prepararReales(eventos, partida); return Promise.all([...sueltas, traer(partida)]);
+  partida = [...nombres]; prepararReales(eventos, partida, traerPixelados); return Promise.all([...sueltas, traer(partida)]);
 }
 // Los dos estilos usan los mismos paquetes, cada uno en su carpeta. Los pixelados se guardan con «x:» delante.
 let partida = [], inicio = [];
@@ -101,12 +101,14 @@ const largo = n => Math.max(...n.split(' ').map(ancho)).toFixed(2);
 // En las cartas pequeñas, una palabra larga se parte por sílabas y con guion
 const silabas = n => n.replace(/\p{L}{9,}/gu, p => p.replace(/(?<=\p{L}{3})(?<=[aeiouáéíóú])(?=[bcdfgjklmnñpqrstvz][aeiouáéíóú]\p{L}{2})/gu, '\u00ad'));
 const animacion = k => (quietos && fijas.get(k)) || listas.get(k) || null;
-const dibujo = n => {
-  const c = clave(n), k = 'x:' + c, px = pixel && animacion(k), a = px || animacion(c);   // hasta que llega el pixelado sigue el otro
+const dibujo = (n, conPx = pixel || sinVersion(n)) => {
+  const c = clave(n), k = 'x:' + c, px = conPx && animacion(k), a = px || animacion(c);   // hasta que llega el pixelado sigue el otro
   return a ? `<img src="${a}"${px ? ` class="px${parados.has(k) && !quietos ? ' bota' : ''}"` : ''} alt="" draggable="false">` : icono(datos(n).clase);
 };
 // Para el inicio: dibujos sueltos de Pokémon, sin tocar la partida abierta
-export const figura = dibujo;
+export const figura = n => dibujo(n, pixel);
+// Pokémon del que no se sabe qué carta es, con «Cartas reales» activada
+export const versionDudosa = n => sinVersion(n) && datos(n).grupo === 'pokemon';
 export const traerFiguras = nombres => { inicio = [...new Set([...inicio, ...nombres])]; return datosListos.then(() => conNombres(nombres)).then(() => traer(nombres)); };
 export const orbe = c => { const d = datos(c); return `<i class="orbe t-${d.clase}" title="${h(c)}">${icono(d.clase)}</i>`; };
 
@@ -123,7 +125,8 @@ const RANGO = { Objeto: 'Objeto', Partidario: 'Partidario', Estadio: 'Estadio', 
 export function mini(n) {
   if (!n) return '<span class="mini reverso" aria-hidden="true"></span>';
   const d = datos(n), r = real(n);
-  return `<span class="mini${r ? ' real' : ''} t-${d.clase} g-${d.grupo.toLowerCase()}" data-c="${String(n).replace(/"/g, '&quot;')}" title="${h(n)}${edicion(n) && ` (${edicion(n)})`}">${r ? entera(r) : retrato(n, d)}<span class="nom"><span>${h(silabas(soloNombre(d.grupo === 'energia' ? n.replace(/^(Energía|Énergie|Energia(?: base)?) |^Basis-|[ -]Energ(y|ie)$/g, '') : n)))}</span></span></span>`;
+  const v = versionDudosa(n);
+  return `<span class="mini${r ? ' real' : ''} t-${d.clase} g-${d.grupo.toLowerCase()}" data-c="${String(n).replace(/"/g, '&quot;')}" title="${h(n)}${edicion(n) && ` (${edicion(n)})`}${v ? ` (${tx('Dudoso')})` : ''}">${v ? '<i class="cual">?</i>' : ''}${r ? entera(r) : retrato(n, d)}<span class="nom"><span>${h(silabas(soloNombre(d.grupo === 'energia' ? n.replace(/^(Energía|Énergie|Energia(?: base)?) |^Basis-|[ -]Energ(y|ie)$/g, '') : n)))}</span></span></span>`;
 }
 export function grande(n) {
   const d = datos(n), r = real(n); if (r) return `<span class="grande real" role="img" aria-label="${h(n)}">${entera(r, true)}</span>`;
@@ -140,6 +143,7 @@ export function crearPokemon(uid) {
 }
 const poner = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 export function actualizarPokemon(b, x, { toca, dudoso, estadio }) {
+  dudoso ||= versionDudosa(x.nombre);
   const d = datos(x.nombre), ps = quedan(x, estadio), r = real(x.nombre), [nom, pie, arte, bajo, dano] = b.children;
   b.className = `carta${r ? ' real' : ''} t-${d.clase}${toca ? ' toca' : ''}${dudoso ? ' dudosa' : ''}${x.unidas.length > 1 ? ' llena' : ''}`;
   poner(nom, `<span style="--pl:${largo(soloNombre(x.nombre))}">${h(silabas(soloNombre(x.nombre)))}</span>`); poner(pie, ps === null ? '' : tx('{0} PS', `<b>${ps}</b>`)); poner(arte, r ? entera(r) : dibujo(x.nombre));

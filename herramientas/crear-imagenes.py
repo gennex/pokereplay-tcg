@@ -79,6 +79,9 @@ for s, d in sorted(S['en'].items()):
         for i, u in im[l].items(): assert u == f'https://assets.tcgdex.net/{l}/{r[1]}/{s}/{num({"id": i})}', u
     sets[juego(s)] = {'r': f'{r[1]}/{s}', 'cifras': len(num({'id': todas[0]})), 'falta': {l: [int(num({'id': i})) for i in todas if i not in im[l]] for l in im},
         'ja': {str(int(num({'id': i}))): '/'.join(ja[par[i]][0]['image'].split('/')[4:]) for i in todas if i in par}}
+# Energías básicas corrientes: TCGdex no tiene su imagen en las expansiones sve y mee. Vale la misma Energía de otra expansión.
+JA_E = ['SV2D/099', 'SV3/141', 'SV2P/099', 'SV1V/108', 'SV2a/210', 'SV1S/108', 'SV4K/095', 'SV4M/095']
+energias = {n: {**{l: f'{l}/swsh/swsh12.5/{152 + i}' for l in ('es', 'en', 'de')}, 'ja': 'ja/SV/' + JA_E[i]} for i, n in enumerate(['Planta', 'Fuego', 'Agua', 'Rayo', 'Psíquica', 'Lucha', 'Oscura', 'Metálica'])}
 # Historiales sin códigos: por nombre. Un Pokémon con versiones distintas solo sale si sus ataques aclaran cuál es.
 por = defaultdict(lambda: defaultdict(list))
 for s, d in S['es'].items():
@@ -88,7 +91,7 @@ for s, d in S['es'].items():
         for a, b in {'Grass': 'Planta', 'Fire': 'Fuego', 'Water': 'Agua', 'Lightning': 'Rayo', 'Psychic': 'Psíquica', 'Fighting': 'Lucha', 'Darkness': 'Oscura', 'Metal': 'Metálica'}.items(): n = re.sub(rf'^Energía {a}\b', f'Energía {b}', n)   # TCGdex deja el tipo en inglés
         if juego(s) in ('sve', 'mee') or re.match(r"Energía (Planta|Fuego|Agua|Rayo|Psíquica|Lucha|Oscura|Metálica)( Básica)?$", n): continue   # las Energías básicas corrientes no tienen imagen
         fr = tuple(sorted({a['name'] for a in (c['attacks'] or []) + (c['abilities'] or []) if a.get('name')}))
-        por[n][(c['hp'], tuple(c['types'] or []), fr) if pokemon(c) else ()].append((not c.get('image'), secreta(c, d), s in ('svp', 'mep'), c['id'] not in par, d['fecha'] or '9', c['id'], juego(s)))   # la edición corriente antes que las especiales y las promocionales
+        por[n][(c['hp'], tuple(c['types'] or []), fr) if pokemon(c) else ()].append((not (c.get('image') or c['id'] in en and en[c['id']][0].get('image')), secreta(c, d), s in ('svp', 'mep'), c['id'] not in par, d['fecha'] or '9', c['id'], juego(s)))   # la edición corriente antes que las especiales y las promocionales
 sal = {}
 for n, v in sorted(por.items()):
     f = []
@@ -97,7 +100,7 @@ for n, v in sorted(por.items()):
         if not b[0]: f.append([b[6], int(num({'id': b[5]}))] + ([list(k[2])] if len(v) > 1 else []))
         elif len(v) > 1: f.append([None, 0, list(k[2])])             # existe otra versión sin imagen: también cuenta para dudar
     if any(x[0] for x in f): sal[n] = f
-json.dump({'sets': sets, 'nombres': sal}, open(SAL, 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'sets': sets, 'energias': energias, 'nombres': sal}, open(SAL, 'w'), ensure_ascii=False, separators=(',', ':'))
 tot = Counter(); con = Counter(); sin = []
 for i, (c, s, d) in en.items(): k = 'pk' if pokemon(c) else 'otra'; tot[k] += 1; con[k] += i in par
 print(con, tot, os.path.getsize(SAL)); print('sin pareja de nombre:', sorted({en[i][0]['name'] for i in otras} - set(fijo)))

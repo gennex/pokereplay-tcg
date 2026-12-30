@@ -2,7 +2,7 @@
 import { carta, bola, destello } from './pixeles.js';
 import { leer } from './lector.js';
 import { calcular } from './estado.js';
-import { h, cargarDatos, prepararCartas, datos, mini, grande, quedan, ancho, ilustracion, edicion, soloNombre, pokemonQuietos, estiloPokemon, pixelado, traerPixelados, orbe, figura, traerFiguras, crearPokemon, actualizarPokemon } from './cartas.js';
+import { h, cargarDatos, prepararCartas, datos, mini, grande, quedan, ancho, ilustracion, edicion, versionDudosa, soloNombre, pokemonQuietos, estiloPokemon, pixelado, traerPixelados, orbe, figura, traerFiguras, crearPokemon, actualizarPokemon } from './cartas.js';
 import { crearAnimador } from './animar.js';
 import { lente } from './cristal.js';
 import { separar, abrirArchivo, nombreDe, descargar, hacerCopia, leerCopia } from './archivos.js';
@@ -151,12 +151,13 @@ const irTurno = t => ir(t ? jugadas.findIndex(g => P.eventos[g[0]].tipo === 'tur
 const contar = l => { const m = new Map(); l.forEach(c => m.set(c, (m.get(c) || 0) + 1)); return `<div class="lista">${[...m].map(([c, k]) => `<div>${mini(c)}<span>${h(c)}${edicion(c) && ` <small>${edicion(c)}</small>`}</span>${k > 1 ? `<b>×${k}</b>` : ''}</div>`).join('')}</div>`; };
 function hoja(titulo, html) { parar(); $('fichaT').textContent = titulo; $('fichaC').innerHTML = html; $('ficha').showModal(); $('ficha').scrollTop = $('fichaC').scrollTop = 0; }
 const actual = () => R.pasos[jugadas[i][jugadas[i].length - 1]];
+const version = n => (versionDudosa(n) ? `<p>${tx('Dudoso: el historial no dice qué versión de esta carta es. Por eso sale el Pokémon pixelado y no la carta real.')}</p>` : '');
 function fichaPokemon(uid) {
   const x = Object.values(actual().estado.jugadores).flatMap(p => [p.activo, ...p.banca]).find(p => p?.uid === uid); if (!x) return;
   const { tipo, ps } = datos(x.nombre);
   hoja(soloNombre(x.nombre), `${real(x.nombre) ? `<div class="unaCarta">${grande(x.nombre)}</div>` : ''}<p>${edicion(x.nombre) && `${tx('Carta: {0}.', edicion(x.nombre))} `}${tipo ? tx('Tipo: {0}.', tx(tipo)) : tx('Hay versiones de varios tipos y la partida no aclara cuál es.')} ${ps ? `${tx('{0} PS', ps)}. ` : ''}${x.dano ? tx('Lleva {0} de daño.', x.dano) : tx('Sin daño.')}${quedan(x, actual().estado.estadio?.carta) === null ? '' : ` ${tx('Le quedan {0} PS.', quedan(x, actual().estado.estadio?.carta))}`}</p>`
     + (actual().enDuda.includes(uid) ? `<p>${tx('Dudoso: el texto no distingue entre varios Pokémon iguales. Se muestra lo más probable.')}</p>` : '')
-    + (x.unidas.length ? `<h3>${tx('Cartas unidas')}</h3>${contar(x.unidas)}` : '') + (x.pila.length > 1 ? `<h3>${tx('Evolucionó desde')}</h3>${contar(x.pila.slice(0, -1))}` : ''));
+    + version(x.nombre) + (x.unidas.length ? `<h3>${tx('Cartas unidas')}</h3>${contar(x.unidas)}` : '') + (x.pila.length > 1 ? `<h3>${tx('Evolucionó desde')}</h3>${contar(x.pila.slice(0, -1))}` : ''));
 }
 
 // En pantallas pequeñas, si los dos nombres no caben con una letra legible, sale solo el del rival
@@ -418,7 +419,7 @@ function golpe() {
   $('portada').style.setProperty('--pa', color(yo)); $('portada').style.setProperty('--pb', color(rival));
 }
 // Las últimas partidas, cada una con los dos Pokémon que más daño hicieron
-const EJEMPLOS = [{ ej: 1, rival: 'Leo', gana: true, premios: [6, 3], pokemon: ['Dipplin', 'Dragapult ex'] }, { ej: 2, rival: 'Marta', gana: true, premios: [6, 2], pokemon: ['Dipplin', 'Zoroark ex de N'] }];
+const EJEMPLOS = [{ ej: 1, rival: 'Leo', gana: true, premios: [3, 2], pokemon: ['Dipplin', 'Garchomp ex de Cintia'] }];   // lleva los ID: se sabe qué carta es cada una
 let vistasInicio = '';
 // Los dibujos de las fichas se piden cuando asoman en la pantalla
 let fichasVistas = false;
@@ -538,7 +539,7 @@ $('irInicio').onclick = () => verInicio(true); $('iniVer').onclick = seguir;
 $('iniCerrar').onclick = () => { revisando = false; pintarInicio(); $('iniVer').focus(); };   // vuelve el combate de la portada
 $('iniLista').onclick = () => $('partidas').click(); $('iniCargar').onclick = () => importar([$('iniTexto').value]); $('iniElegir').onclick = () => $('archivo').click();
 $('iniIdioma').onchange = e => { const o = { ...opc, idioma: e.target.value }; aplicar(o, 'idioma'); recordar(o); almacen.opciones(o); };
-$('ej1').onclick = () => ejemplo(1, 0).then(() => R && verInicio(false)); $('ej2').onclick = () => ejemplo(2, 0).then(() => R && verInicio(false));
+$('ej1').onclick = () => ejemplo(1, 0).then(() => R && verInicio(false));
 // Deslizar el dedo sobre el tablero: jugada siguiente o anterior
 let dedo = null;
 $('tablero').addEventListener('touchstart', e => { dedo = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
@@ -549,7 +550,7 @@ $('panelTurnos').onclick = e => { const b = e.target.closest('[data-t]'); if (b)
 $('barra').oninput = e => ir(+e.target.value);
 $('tablero').addEventListener('click', e => { const c = e.target.closest('[data-uid]'), d = e.target.closest('.descartes');
   const m = e.target.closest('.mano .mini[data-c]');
-  if (m) hoja(soloNombre(m.dataset.c), `<div class="unaCarta">${grande(m.dataset.c)}${edicion(m.dataset.c) && `<p>${tx('Carta: {0}.', edicion(m.dataset.c))}</p>`}</div>`);
+  if (m) hoja(soloNombre(m.dataset.c), `<div class="unaCarta">${grande(m.dataset.c)}${edicion(m.dataset.c) && `<p>${tx('Carta: {0}.', edicion(m.dataset.c))}</p>`}${version(m.dataset.c)}</div>`);
   else if (c) fichaPokemon(c.dataset.uid); else if (d) { const j = d.closest('.lado').dataset.j, l = actual().estado.jugadores[j].descartes; hoja(tx('Descartes de {0}', j), l.length ? contar(l) : `<p>${tx('No hay cartas.')}</p>`); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; ir(+b.dataset.i); $('revision').close(); if (innerWidth < 1100) document.body.classList.add('sinTexto'); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('.cerrar')) d.close(); }));

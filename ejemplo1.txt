@@ -1,307 +1,222 @@
 Preparación
-Ana ha elegido cruz para el lanzamiento de moneda inicial.
-Leo ha ganado el lanzamiento de moneda.
-Leo ha decidido empezar en segundo lugar.
+Ana ha elegido cara para el lanzamiento de moneda inicial.
+Ana ha ganado el lanzamiento de moneda.
+Ana ha decidido empezar en primer lugar.
 Ana ha robado 7 cartas de la mano inicial.
 - 7 cartas robadas.
-   • Dipplin, Ceniza Sagrada, Pulsera Osada, Globo Helio, Pokochos Gemelos, Recinto del Festival, Thwackey
+   • (sv6_14) Grookey, (sv8-5_174) Cass, (sv6_17) Applin, (me3_86) Energía Planta Creciente, (me5_104) Pulsera Osada, (me3_81_ph) Pokétableta, (me5_118) Combate Final de Gladio
 Leo ha robado 7 cartas de la mano inicial.
 - 7 cartas robadas.
-Ana ha declarado un mulligan.
+Leo ha declarado un mulligan.
 - Cartas mostradas por el mulligan número 1
-   • Dipplin, Ceniza Sagrada, Pulsera Osada, Globo Helio, Pokochos Gemelos, Recinto del Festival, Thwackey
-Leo ha robado una carta más porque Ana ha declarado al menos un mulligan.
-- Leo ha robado una carta.
-Ana ha puesto en juego a Applin en el Puesto Activo.
-Ana ha puesto en juego a Grookey en la Banca.
-Leo ha puesto en juego a Budew en el Puesto Activo.
+   • (me1_173) Camilla Nocturna, (mee_6) Energía Lucha Básica, (me3_84) Apoyo de Nanci, (sv10_103) Gabite de Cintia, (mee_6) Energía Lucha Básica, (me2-5_256) Órdenes de Jefes, (sv10_232) Garchomp ex de Cintia
+Ana ha robado una carta más porque Leo ha declarado al menos un mulligan.
+- Ana ha robado (sv2_265) Órdenes de Jefes.
+Ana ha puesto en juego a (sv6_17) Applin en el Puesto Activo.
+Ana ha puesto en juego a (sv6_14) Grookey en la Banca.
+Leo ha puesto en juego a (sv10_102) Gible de Cintia en el Puesto Activo.
+Leo ha puesto en juego a (sv10_7) Roselia de Cintia en la Banca.
 
 Turno de Ana
-Ana ha robado Ultra Ball.
-Ana ha jugado Pokochos Gemelos.
-- Ana ha robado 2 cartas y las ha puesto en juego en la Banca.
-   • Goldeen, Rellor
+Ana ha robado (me1_184) Determinación de Lylia.
+Ana ha unido (me3_86) Energía Planta Creciente al (sv6_17) Applin en el Puesto Activo.
+Ana ha jugado (me3_81_ph) Pokétableta.
+- Ana ha robado (sv6_44) Goldeen.
 - Ana ha barajado su baraja.
-Ana ha jugado Ultra Ball.
-- Ana ha descartado 2 cartas.
-   • Cass, Combate Final de Gladio
-- Ana ha robado Dipplin.
-- Ana ha barajado su baraja.
+Ana ha puesto en juego a (sv6_44) Goldeen en la Banca.
 Ana ha terminado su turno.
 
 Turno de Leo
 Leo ha robado una carta.
-Leo ha jugado Pokochos Gemelos.
-- Leo ha robado 2 cartas y las ha puesto en juego en la Banca.
-   • Dreepy, Dunsparce
+Leo ha jugado (me3_81) Pokétableta.
+- Leo ha robado (sv10_102) Gible de Cintia.
 - Leo ha barajado su baraja.
-Leo ha unido Energía Psíquica Básica al Dreepy en la Banca.
-Leo ha jugado Determinación de Lylia.
-- Leo ha puesto 5 cartas en su baraja y ha barajado todas las cartas.
+Leo ha puesto en juego a (sv10_102) Gible de Cintia en la Banca.
+Leo ha jugado (me1_116) Gong de Lucha.
+- Leo ha robado (sv10_102) Gible de Cintia.
+- Leo ha barajado su baraja.
+Leo ha puesto en juego a (sv10_102) Gible de Cintia en la Banca.
+Leo ha unido (mee_6) Energía Lucha Básica al (sv10_102) Gible de Cintia en la Banca.
+Leo ha jugado (me1_119) Determinación de Lylia.
+- Leo ha puesto 2 cartas en su baraja y ha barajado todas las cartas.
 - Leo ha robado 8 cartas.
-Leo ha jugado Pokochos Gemelos.
-- Leo ha robado 2 cartas y las ha puesto en juego en la Banca.
-   • Dreepy, Dreepy
+Leo ha puesto en juego a (sv10_7) Roselia de Cintia en la Banca.
+Leo ha jugado (me1_116) Gong de Lucha.
+- Leo ha robado (mee_6) Energía Lucha Básica.
 - Leo ha barajado su baraja.
-Leo ha puesto en juego la carta de Estadio Ruinas Peligrosas.
-El Budew de Leo ha infligido 10 puntos de daño usando Polen Picazón contra el Applin de Ana.
+Leo ha terminado su turno.
 
 Turno de Ana
-Ana ha robado Grookey.
-Ana ha hecho que el Applin del Puesto Activo evolucione a Dipplin.
-Ana ha puesto en juego a Grookey en la Banca.
-Se ha activado Ruinas Peligrosas.
-- El Grookey de Leo ha recibido 2 contadores de daño de Ana.
-Ana ha puesto en juego la carta de Estadio Recinto del Festival.
-- Leo ha descartado Ruinas Peligrosas.
-Ana ha jugado Determinación de Lylia.
+Ana ha robado (me2-5_181_ph) Globo Helio.
+Ana ha unido (me5_104) Pulsera Osada al (sv6_17) Applin en el Puesto Activo.
+Ana ha unido (me2-5_181_ph) Globo Helio al (sv6_14) Grookey en la Banca.
+Ana ha jugado (me1_184) Determinación de Lylia.
+- Ana ha puesto 3 cartas en su baraja y ha barajado todas las cartas.
+   • (sv8-5_174) Cass, (me5_118) Combate Final de Gladio, (sv2_265) Órdenes de Jefes
 - Ana ha robado 8 cartas.
-   • Pokochos Gemelos, Caja Secreta, Thwackey, Ultra Ball, Pokétableta, Pokochos Gemelos, Órdenes de Jefes, Órdenes de Jefes
-Ana ha hecho que el Grookey en Banca evolucione a Thwackey.
-El Thwackey de Ana ha usado Ritmo Bum Bum.
-- Ana ha robado Energía Planta Creciente.
-- Ana ha barajado su baraja.
-Ana ha unido Energía Planta Creciente al Dipplin en el Puesto Activo.
-El Dipplin de Ana ha infligido 80 puntos de daño usando Hacer la Ola contra el Budew de Leo.
-- Resumen del daño:
-   • 4 Pokémon en Banca: 80 puntos de daño
-
-¡El Budew de Leo ha quedado Fuera de Combate!
-Ana ha cogido una carta de Premio.
-Se ha añadido Energía Planta Creciente a la mano de Ana.
-El Dunsparce de Leo pasa a estar en el Puesto Activo.
-El Dipplin de Ana ha usado Líder del Festival.
-- Resumen del daño:
-   • 4 Pokémon en Banca: 80 puntos de daño
-
-- El Dipplin de Ana ha infligido 80 puntos de daño usando Hacer la Ola contra el Dunsparce de Leo.
-- Ana ha elegido Hacer la Ola
-¡El Dunsparce de Leo ha quedado Fuera de Combate!
-Ana ha cogido una carta de Premio.
-Se ha añadido Energía Planta Básica a la mano de Ana.
-El Dreepy de Leo pasa a estar en el Puesto Activo.
-
-Turno de Leo
-Leo ha robado una carta.
-Leo ha unido Energía Fuego Básica al Dreepy en el Puesto Activo.
-Leo ha hecho que el Dreepy del Puesto Activo evolucione a Drakloak.
-Leo ha jugado Pokétableta.
-- Leo ha robado Drakloak.
-- Leo ha barajado su baraja.
-Leo ha hecho que el Dreepy en Banca evolucione a Drakloak.
-Leo ha jugado Sello Injusto.
-- Leo ha puesto 3 cartas en su baraja y ha barajado todas las cartas.
-- Ana ha puesto 9 cartas en su baraja y ha barajado todas las cartas.
-   • Pokochos Gemelos, Caja Secreta, Ultra Ball, Pokétableta, Pokochos Gemelos, Órdenes de Jefes, Órdenes de Jefes, Energía Planta Creciente, Energía Planta Básica
-- Leo ha robado 5 cartas.
-- Ana ha robado 2 cartas.
-   • Pokochos Gemelos, Energía Planta Básica
-Leo ha hecho que el Dreepy en Banca evolucione a Drakloak.
-Leo ha jugado Martillo Demoledor.
-- Leo ha lanzado una moneda y ha salido cara.
-- Se ha descartado Energía Planta Creciente del Dipplin de Ana.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-El Drakloak de Leo ha infligido 70 puntos de daño usando Cabezazo Dragón contra el Dipplin de Ana.
-¡El Dipplin de Ana ha quedado Fuera de Combate!
-Se ha descartado Applin del Dipplin de Ana.
-Leo ha cogido una carta de Premio.
-Se ha añadido Una carta a la mano de Leo.
-El Goldeen de Ana pasa a estar en el Puesto Activo.
-
-Turno de Ana
-Ana ha robado Pokétableta.
-Ana ha jugado Pokétableta.
-- Ana ha robado Thwackey.
-- Ana ha barajado su baraja.
-Ana ha hecho que el Grookey en Banca evolucione a Thwackey.
-Ana ha unido Energía Planta Básica al Goldeen en el Puesto Activo.
-Ana ha jugado Pokochos Gemelos.
-- Ana ha robado 2 cartas y las ha puesto en juego en la Banca.
-   • Applin, Applin
-- Ana ha barajado su baraja.
-El Thwackey de Ana ha usado Ritmo Bum Bum.
-- Ana ha robado Determinación de Lylia.
-- Ana ha barajado su baraja.
-Ana ha jugado Determinación de Lylia.
-- Ana ha robado 6 cartas.
-   • Combate Final de Gladio, Órdenes de Jefes, Globo Helio, Dipplin, Rabsca, Seaking
-Ana ha hecho que el Rellor en Banca evolucione a Rabsca.
-Ana ha hecho que el Goldeen del Puesto Activo evolucione a Seaking.
-Ana ha unido Globo Helio al Thwackey en la Banca.
-El Thwackey de Ana ha usado Ritmo Bum Bum.
-- Ana ha robado Cambio.
-- Ana ha barajado su baraja.
-El Seaking de Ana ha infligido 60 puntos de daño usando Robo Rápido contra el Drakloak de Leo.
-- Ana ha robado 2 cartas.
-   • Pokochos Gemelos, Recinto del Festival
-El Seaking de Ana ha usado Líder del Festival.
-- Ana ha elegido Robo Rápido
-- El Seaking de Ana ha infligido 60 puntos de daño usando Robo Rápido contra el Drakloak de Leo.
-- Ana ha robado 2 cartas.
-   • Globo Helio, Recinto del Festival
-¡El Drakloak de Leo ha quedado Fuera de Combate!
-- Se han descartado 3 cartas del Drakloak de Leo.
-   • Energía Psíquica Básica, Energía Fuego Básica, Dreepy
-Ana ha cogido una carta de Premio.
-Se ha añadido Goldeen a la mano de Ana.
-El Drakloak de Leo pasa a estar en el Puesto Activo.
-
-Turno de Leo
-Leo ha robado una carta.
-Leo ha jugado Camilla Nocturna.
-- Leo ha movido Dreepy de Leo a su mano.
-Leo ha puesto en juego a Dreepy en la Banca.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-Leo ha puesto en juego a Dreepy en la Banca.
-Leo ha hecho que el Drakloak del Puesto Activo evolucione a Dragapult ex.
-Leo ha jugado Apoyo de Nanci.
-- Leo ha unido Energía Psíquica Básica al Dragapult ex en el Puesto Activo.
-- Leo ha unido Energía Fuego Básica al Dragapult ex en el Puesto Activo.
-El Dragapult ex de Leo ha infligido 200 puntos de daño usando Picado Fantasma contra el Seaking de Ana.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Thwackey.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Thwackey.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Applin.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Applin.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Rabsca.
-¡El Seaking de Ana ha quedado Fuera de Combate!
-- Se han descartado 2 cartas del Seaking de Ana.
-   • Energía Planta Básica, Goldeen
-Leo ha cogido una carta de Premio.
-Se ha añadido Una carta a la mano de Leo.
-El Applin de Ana pasa a estar en el Puesto Activo.
-
-Turno de Ana
-Ana ha robado Energía Planta Creciente.
-Ana ha unido Energía Planta Creciente al Applin en el Puesto Activo.
-Ana ha puesto en juego a Goldeen en la Banca.
-Ana ha hecho que el Applin del Puesto Activo evolucione a Dipplin.
-Ana ha unido Globo Helio al Thwackey en la Banca.
-El Thwackey de Ana ha usado Ritmo Bum Bum.
-- Ana ha robado Caja Secreta.
-- Ana ha barajado su baraja.
-Ana ha jugado Caja Secreta.
+   • (me2-5_264) Ultra Ball, (me3_113) Pokétableta, (me1_184) Determinación de Lylia, (me3_109) Bosque Vitalidad, (me3_86) Energía Planta Creciente, (sv6_15) Thwackey, (sv6_163) Caja Secreta, (me1_184) Determinación de Lylia
+Ana ha hecho que el (sv6_14) Grookey en Banca evolucione a (sv6_15) Thwackey.
+Ana ha jugado (sv6_163) Caja Secreta.
 - Ana ha descartado 3 cartas.
-   • Pokochos Gemelos, Recinto del Festival, Recinto del Festival
-- Ana ha robado 2 cartas.
-   • Pokétableta, Pulsera Osada
+   • (me1_184) Determinación de Lylia, (me2-5_264) Ultra Ball, (me3_109) Bosque Vitalidad
+- Ana ha robado 4 cartas.
+   • (me1_167) Pokochos Gemelos, (me5_104) Pulsera Osada, (me1_184) Determinación de Lylia, (sv6_149) Recinto del Festival
 - Ana ha barajado su baraja.
-Ana ha unido Pulsera Osada al Dipplin en el Puesto Activo.
-Ana ha jugado Pokétableta.
-- Ana ha robado Dipplin.
+Ana ha jugado (me1_167) Pokochos Gemelos.
+- Ana ha robado 2 cartas y las ha puesto en juego en la Banca.
+   • (sv6_17) Applin, (sv6_185) Applin
 - Ana ha barajado su baraja.
-Ana ha hecho que el Applin en Banca evolucione a Dipplin.
-El Thwackey de Ana ha usado Ritmo Bum Bum.
-- Ana ha robado Ultra Ball.
+Ana ha jugado (me3_113) Pokétableta.
+- Ana ha robado (sv6_170) Dipplin.
 - Ana ha barajado su baraja.
-Ana ha jugado Ultra Ball.
-- Ana ha descartado 2 cartas.
-   • Cambio, Órdenes de Jefes
+Ana ha hecho que el (sv6_17) Applin del Puesto Activo evolucione a (sv6_170) Dipplin.
+Ana ha puesto en juego la carta de Estadio (sv6_149) Recinto del Festival.
+Ana ha unido (me3_86) Energía Planta Creciente al (sv6_17) Applin en la Banca.
+Ana ha unido (me5_104) Pulsera Osada al (sv6_17) Applin en la Banca.
+El (sv6_15) Thwackey de Ana ha usado Ritmo Bum Bum.
+- Ana ha robado (sv5_23) Rellor.
 - Ana ha barajado su baraja.
-Ana ha jugado Combate Final de Gladio.
-El Dipplin de Ana ha infligido 210 puntos de daño usando Hacer la Ola contra el Dragapult ex de Leo.
+Ana ha puesto en juego a (sv5_23) Rellor en la Banca.
+El (sv6_170) Dipplin de Ana ha infligido 200 puntos de daño usando Hacer la Ola contra el (sv10_102) Gible de Cintia de Leo. El (sv10_102) Gible de Cintia de Leo ha recibido 100 puntos de daño más por su Debilidad al tipo Planta.
 - Resumen del daño:
-   • Pulsera Osada (Herramienta Pokémon): 30 puntos de daño
-   • Combate Final de Gladio (Partidario): 80 puntos de daño
+   • 5 Pokémon en Banca: 100 puntos de daño
+   • Debilidad al tipo Planta: 100 puntos de daño
+
+¡El (sv10_102) Gible de Cintia de Leo ha quedado Fuera de Combate!
+Ana ha cogido una carta de Premio.
+Se ha añadido (me1_167) Pokochos Gemelos a la mano de Ana.
+El (sv10_7) Roselia de Cintia de Leo pasa a estar en el Puesto Activo.
+El (sv6_170) Dipplin de Ana ha usado Líder del Festival.
+- Resumen del daño:
    • 5 Pokémon en Banca: 100 puntos de daño
 
-El Dipplin de Ana ha usado Líder del Festival.
-- Resumen del daño:
-   • Pulsera Osada (Herramienta Pokémon): 30 puntos de daño
-   • Combate Final de Gladio (Partidario): 80 puntos de daño
-   • 5 Pokémon en Banca: 100 puntos de daño
-
-- El Dipplin de Ana ha infligido 210 puntos de daño usando Hacer la Ola contra el Dragapult ex de Leo.
+- El (sv6_170) Dipplin de Ana ha infligido 100 puntos de daño usando Hacer la Ola contra el (sv10_7) Roselia de Cintia de Leo.
 - Ana ha elegido Hacer la Ola
-¡El Dragapult ex de Leo ha quedado Fuera de Combate!
-- Se han descartado 4 cartas del Dragapult ex de Leo.
-   • Energía Psíquica Básica, Energía Fuego Básica, Drakloak, Dreepy
-Ana ha cogido 2 cartas de Premio.
-Se ha añadido Shaymin a la mano de Ana.
-Se ha añadido Bosque Vitalidad a la mano de Ana.
-El Drakloak de Leo pasa a estar en el Puesto Activo.
+¡El (sv10_7) Roselia de Cintia de Leo ha quedado Fuera de Combate!
+Ana ha cogido una carta de Premio.
+Se ha añadido (sv6_149) Recinto del Festival a la mano de Ana.
+El (sv10_102) Gible de Cintia de Leo pasa a estar en el Puesto Activo.
 
 Turno de Leo
 Leo ha robado una carta.
-Leo ha hecho que el Dreepy en Banca evolucione a Drakloak.
-Leo ha puesto en juego la carta de Estadio Ruinas Peligrosas.
-- Ana ha descartado Recinto del Festival.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-El Drakloak de Leo ha usado Orden de Búsqueda.
-- Leo ha robado una carta.
-Leo ha puesto en juego a Fezandipiti ex en la Banca.
-El Fezandipiti ex de Leo ha usado Giro de Guion.
-- Leo ha robado 3 cartas.
-Leo ha jugado Ultra Ball.
-- Leo ha descartado 2 cartas.
-   • Energía Oscura Básica, Energía Oscura Básica
-- Leo ha robado Meowth ex.
+Leo ha puesto en juego la carta de Estadio (sv10_180) Torre de Defensa del Team Rocket.
+- Ana ha descartado (sv6_149) Recinto del Festival.
+Leo ha unido (mee_6) Energía Lucha Básica al (sv10_102) Gible de Cintia en la Banca.
+Leo ha jugado (me3_81) Pokétableta.
+- Leo ha robado (sv10_103) Gabite de Cintia.
 - Leo ha barajado su baraja.
-Leo ha puesto en juego a Meowth ex en la Banca.
-El Meowth ex de Leo ha usado Captura a la Desesperada.
-- Leo ha robado Denis.
+Leo ha hecho que el (sv10_102) Gible de Cintia del Puesto Activo evolucione a (sv10_103) Gabite de Cintia.
+Leo ha hecho que el (sv10_7) Roselia de Cintia en Banca evolucione a (sv10_184) Roserade de Cintia.
+Leo ha jugado (me1_124) Potencia Prémium Plus.
+Leo ha jugado (me1_119) Determinación de Lylia.
+- Leo ha puesto 2 cartas en su baraja y ha barajado todas las cartas.
+- Leo ha robado 8 cartas.
+Leo ha jugado (me1_167) Pokochos Gemelos.
 - Leo ha barajado su baraja.
-Se ha activado Ruinas Peligrosas.
-- El Meowth ex de Leo ha recibido 2 contadores de daño de Leo.
-Leo ha jugado Denis.
-- Leo ha robado Energía Fuego Básica.
-- Leo ha unido Energía Psíquica Básica al Drakloak en el Puesto Activo.
+Leo ha jugado (me3_81) Pokétableta.
+- Leo ha robado (sv10_103) Gabite de Cintia.
 - Leo ha barajado su baraja.
-Leo ha unido Energía Fuego Básica al Drakloak en el Puesto Activo.
-Leo ha hecho que el Drakloak del Puesto Activo evolucione a Dragapult ex.
-Leo ha puesto en juego a Munkidori en la Banca.
-Se ha activado Ruinas Peligrosas.
-- El Munkidori de Leo ha recibido 2 contadores de daño de Leo.
-El Dragapult ex de Leo ha infligido 200 puntos de daño usando Picado Fantasma contra el Dipplin de Ana.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Thwackey.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Thwackey.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Rabsca.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Goldeen.
-El Rabsca de Ana ha usado Escudo Esférico.
-- Los efectos de Picado Fantasma no han afectado a Dipplin.
-¡El Dipplin de Ana ha quedado Fuera de Combate!
-- Se han descartado 3 cartas del Dipplin de Ana.
-   • Energía Planta Creciente, Applin, Pulsera Osada
+Leo ha hecho que el (sv10_102) Gible de Cintia en Banca evolucione a (sv10_103) Gabite de Cintia.
+Leo ha jugado (me1_173) Camilla Nocturna.
+- Leo ha movido (sv10_7) Roselia de Cintia de Leo a su mano.
+Leo ha puesto en juego a (sv10_7) Roselia de Cintia en la Banca.
+El (sv10_103) Gabite de Cintia de Leo ha usado Llamada de Campeones.
+- Leo ha robado (sv10_184) Roserade de Cintia.
+- Leo ha barajado su baraja.
+El (sv10_103) Gabite de Cintia de Leo ha usado Llamada de Campeones.
+- Leo ha robado (sv10_232) Garchomp ex de Cintia.
+- Leo ha barajado su baraja.
+El (sv10_103) Gabite de Cintia de Leo ha infligido 100 puntos de daño usando Tajo Dragón contra el (sv6_170) Dipplin de Ana.
+- Resumen del daño:
+   • Daño base: 40 puntos de daño
+   • Ovación de Gloria (Habilidad): 30 puntos de daño
+   • (me1_124) Potencia Prémium Plus (Objeto): 30 puntos de daño
+   • Daño total: 100 puntos de daño
+
+¡El (sv6_170) Dipplin de Ana ha quedado Fuera de Combate!
+- Se han descartado 3 cartas del (sv6_170) Dipplin de Ana.
+   • (me3_86) Energía Planta Creciente, (sv6_17) Applin, (me5_104) Pulsera Osada
 Leo ha cogido una carta de Premio.
 Se ha añadido Una carta a la mano de Leo.
-El Dipplin de Ana pasa a estar en el Puesto Activo.
+El (sv6_17) Applin de Ana pasa a estar en el Puesto Activo.
 
 Turno de Ana
-Ana ha robado Energía Planta Básica.
-Ana ha unido Energía Planta Básica al Dipplin en el Puesto Activo.
-El Thwackey de Ana ha usado Ritmo Bum Bum.
-- Ana ha robado Órdenes de Jefes.
+Ana ha robado (me1_167) Pokochos Gemelos.
+Ana ha puesto en juego la carta de Estadio (sv6_149) Recinto del Festival.
+- Leo ha descartado (sv10_180) Torre de Defensa del Team Rocket.
+Ana ha jugado (me1_167) Pokochos Gemelos.
+- Ana ha robado (sv6_185) Applin y lo ha puesto en juego en la Banca.
 - Ana ha barajado su baraja.
-Ana ha puesto en juego a Shaymin en la Banca.
-Se ha activado Ruinas Peligrosas.
-- El Shaymin de Leo ha recibido 2 contadores de daño de Ana.
-Ana ha puesto en juego la carta de Estadio Bosque Vitalidad.
-- Leo ha descartado Ruinas Peligrosas.
-Ana ha jugado Órdenes de Jefes.
-- El Dreepy de Leo se ha intercambiado con el Dragapult ex de Leo y pasa a ser el Pokémon Activo.
-El Dreepy de Leo pasa a estar en el Puesto Activo.
-El Dipplin de Ana ha infligido 100 puntos de daño usando Hacer la Ola contra el Dreepy de Leo.
+Ana ha jugado (me1_184) Determinación de Lylia.
+- Ana ha puesto 2 cartas en su baraja y ha barajado todas las cartas.
+   • (me1_184) Determinación de Lylia, (me1_167) Pokochos Gemelos
+- Ana ha robado 6 cartas.
+   • (sv6_149) Recinto del Festival, (sv6_170) Dipplin, (sv8-5_174) Cass, (me3_113) Pokétableta, (sv8-5_21) Seaking, (me1_167) Pokochos Gemelos
+Ana ha hecho que el (sv6_17) Applin del Puesto Activo evolucione a (sv6_170) Dipplin.
+Ana ha hecho que el (sv6_44) Goldeen en Banca evolucione a (sv8-5_21) Seaking.
+Ana ha jugado (me3_113) Pokétableta.
+- Ana ha robado (sv6_170) Dipplin.
+- Ana ha barajado su baraja.
+Ana ha hecho que el (sv6_185) Applin en Banca evolucione a (sv6_170) Dipplin.
+El (sv6_15) Thwackey de Ana ha usado Ritmo Bum Bum.
+- Ana ha robado (mee_9) Energía Planta Básica.
+- Ana ha barajado su baraja.
+Ana ha unido (mee_9) Energía Planta Básica al (sv6_170) Dipplin en la Banca.
+El (sv6_170) Dipplin de Ana ha infligido 200 puntos de daño usando Hacer la Ola contra el (sv10_103) Gabite de Cintia de Leo. El (sv10_103) Gabite de Cintia de Leo ha recibido 100 puntos de daño más por su Debilidad al tipo Planta.
+- Resumen del daño:
+   • 5 Pokémon en Banca: 100 puntos de daño
+   • Debilidad al tipo Planta: 100 puntos de daño
+
+¡El (sv10_103) Gabite de Cintia de Leo ha quedado Fuera de Combate!
+- Se han descartado 2 cartas del (sv10_103) Gabite de Cintia de Leo.
+   • (mee_6) Energía Lucha Básica, (sv10_102) Gible de Cintia
+Ana ha cogido una carta de Premio.
+Se ha añadido (sv6_44) Goldeen a la mano de Ana.
+El (sv10_184) Roserade de Cintia de Leo pasa a estar en el Puesto Activo.
+El (sv6_170) Dipplin de Ana ha usado Líder del Festival.
 - Resumen del daño:
    • 5 Pokémon en Banca: 100 puntos de daño
 
-¡El Dreepy de Leo ha quedado Fuera de Combate!
-Ana ha cogido una carta de Premio.
-Se ha añadido Pokétableta a la mano de Ana.
-Todas las cartas de Premio cogidas. Ana ha ganado.
+- El (sv6_170) Dipplin de Ana ha infligido 100 puntos de daño usando Hacer la Ola contra el (sv10_184) Roserade de Cintia de Leo.
+- Ana ha elegido Hacer la Ola
+
+Turno de Leo
+Leo ha robado una carta.
+Leo ha hecho que el (sv10_103) Gabite de Cintia en Banca evolucione a (sv10_232) Garchomp ex de Cintia.
+Leo ha hecho que el (sv10_7) Roselia de Cintia en Banca evolucione a (sv10_184) Roserade de Cintia.
+Leo ha unido (mee_6) Energía Lucha Básica al (sv10_184) Roserade de Cintia en el Puesto Activo.
+Leo ha jugado (me1_119) Determinación de Lylia.
+- Leo ha puesto 5 cartas en su baraja y ha barajado todas las cartas.
+- Leo ha robado 6 cartas.
+Leo ha unido (sv10_162) Pesa Recia de Cintia al (sv10_232) Garchomp ex de Cintia en la Banca.
+Leo ha jugado (me1_116) Gong de Lucha.
+- Leo ha robado (mee_6) Energía Lucha Básica.
+- Leo ha barajado su baraja.
+Leo ha retirado a (sv10_184) Roserade de Cintia a la Banca.
+- Se ha descartado (mee_6) Energía Lucha Básica del (sv10_184) Roserade de Cintia de Leo.
+El (sv10_232) Garchomp ex de Cintia de Leo pasa a estar en el Puesto Activo.
+El (sv10_232) Garchomp ex de Cintia de Leo ha infligido 160 puntos de daño usando Picado Tirabuzón contra el (sv6_170) Dipplin de Ana.
+- Resumen del daño:
+   • Daño base: 100 puntos de daño
+   • Ovación de Gloria (Habilidad): 30 puntos de daño
+   • Ovación de Gloria (Habilidad): 30 puntos de daño
+   • Daño total: 160 puntos de daño
+
+- Leo ha robado una carta.
+¡El (sv6_170) Dipplin de Ana ha quedado Fuera de Combate!
+- Se han descartado 3 cartas del (sv6_170) Dipplin de Ana.
+   • (me3_86) Energía Planta Creciente, (sv6_17) Applin, (me5_104) Pulsera Osada
+Leo ha cogido una carta de Premio.
+Se ha añadido Una carta a la mano de Leo.
+El (sv6_170) Dipplin de Ana pasa a estar en el Puesto Activo.
+
+Turno de Ana
+Ana ha robado (me1_166) Globo Helio.
+Ana ha puesto en juego a (sv6_44) Goldeen en la Banca.
+El (sv6_15) Thwackey de Ana ha usado Ritmo Bum Bum.
+- Ana ha robado (me1_173) Camilla Nocturna.
+- Ana ha barajado su baraja.
+Ana ha jugado (me1_173) Camilla Nocturna.
+- Ana ha movido (sv6_170) Dipplin de Ana a su mano.
+Ana ha hecho que el (sv6_185) Applin en Banca evolucione a (sv6_170) Dipplin.
+El rival se ha rendido. Ana ha ganado.
