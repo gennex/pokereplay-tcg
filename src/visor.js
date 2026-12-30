@@ -182,7 +182,7 @@ function cargar(t, en = 0) {
   return true;
 }
 // --- Notas ---------------------------------------------------------------------------------------
-const CLASE = { fallo: 'Fallo', duda: 'Duda', acierto: 'Acierto', error: 'Error' };
+const CLASE = { fallo: 'Fallo', duda: 'Duda', acierto: 'Acierto', error: 'Error de lectura' };
 const AYUDA = { fallo: 'Una jugada tuya que harías distinta.', duda: 'Algo que quieres pensar con calma.', acierto: 'Una jugada tuya que salió bien.', error: 'El simulador enseña algo mal. Di qué ves y qué debería pasar.' };
 const ayudaClase = () => { $('claseX').textContent = tx(AYUDA[document.querySelector('[name=clase]:checked').value]); };
 const claseDe = n => (CLASE[n.clase] ? n.clase : 'fallo');
@@ -228,16 +228,18 @@ let quitar = null;                                       // partida pendiente de
 const dia = f => f.toLocaleDateString(idioma(), { day: 'numeric', month: 'long' });
 // Los dos Pokémon de una partida, en pequeño: el tuyo, un guion y el del rival
 const pareja = p => { const uno = x => (x ? `<i class="t-${datos(x).clase}">${figura(x)}</i>` : ''), [a, b] = p.pokemon ?? []; return a || b ? `<span class="pareja" aria-hidden="true">${uno(a)}${a && b ? '<span>-</span>' : ''}${uno(b)}</span>` : ''; };
+// Al eliminar se dice cuál es: el rival y el día en que se añadió (el historial no trae fecha)
+const preguntaQuitar = (p, n, f) => [isNaN(f) ? tx('¿Eliminar la partida contra {0}?', `<strong>${h(p.rival)}</strong>`) : tx('¿Eliminar la partida contra {0}, añadida el {1}?', `<strong>${h(p.rival)}</strong>`, dia(f)), n ? cuantas(n, 'También se elimina su nota.', 'También se eliminan sus {0} notas.') : '', tx('No se puede deshacer.')].filter(Boolean).join(' ');
 let figurasLista = '';
 function listar() {
   $('lugar').textContent = tx(LUGAR[almacen.lugar]);
   const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)));
   $('ejemplos').hidden = l.length > 0; $('todas').hidden = l.length < 2; $('iniLista').hidden = !l.length;
   $('lista').innerHTML = l.map(([k, p]) => { const n = notasDe(p).length, f = new Date(p.creada), r = p.gana === true ? [tx('Ganada'), 'bien'] : p.gana === false ? [tx('Perdida'), 'mal'] : [tx('Sin final'), ''];
-    return `<li class="${k === id ? 'esta' : ''}">${k === quitar ? `<span>${tx(n ? '¿Eliminar esta partida y sus notas? No se puede deshacer.' : '¿Eliminar esta partida? No se puede deshacer.')}</span><button data-si="${h(k)}">${tx('Eliminar')}</button><button data-no>${tx('No')}</button>`
+    return `<li class="${k === id ? 'esta' : ''}">${k === quitar ? `${pareja(p)}<span>${preguntaQuitar(p, n, f)}</span><button data-si="${h(k)}">${tx('Eliminar')}</button><button data-no>${tx('No')}</button>`
       : `<button class="abre" data-abre="${h(k)}">${pareja(p)}<strong>${tx('Contra {0}', h(p.rival))}${k === id ? ` <em>(${tx('abierta')})</em>` : ''}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${p.pokemon?.[1] ? `, ${tx('{0} contra {1}', h(p.pokemon[0] || p.yo), h(p.pokemon[1]))}` : ''}</small><small>${isNaN(f) ? '' : tx('Añadida el {0}', dia(f))}${n ? `, ${cuantas(n, '{0} nota', '{0} notas')}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="${tx('Exportar en .txt la partida contra {0}', h(p.rival))}">${tx('Exportar .txt')}</button><button class="quita" data-quita="${h(k)}" aria-label="${tx('Eliminar partida contra {0}', h(p.rival))}">${tx('Eliminar')}</button>`}</li>`; }).join('');
   const nombres = l.flatMap(x => x[1].pokemon ?? []).filter(Boolean), marca = nombres.join();
-  if (marca !== figurasLista) { figurasLista = marca; traerFiguras(nombres).then(listar); }
+  if ($('biblioteca').open && marca !== figurasLista) { figurasLista = marca; traerFiguras(nombres).then(listar); }
 }
 // --- Opciones ------------------------------------------------------------------------------------
 const cuantas = (n, una, varias) => tx(n === 1 ? una : varias, n);
@@ -253,10 +255,11 @@ function aplicar(o, cual = '') {                         // cual: la que se acab
   $('pausaX').textContent = tx(PAUSA[o.pausa]); $('cartasX').textContent = o.cartas === 'grande' ? tx('El texto original empieza oculto y los controles van en una sola línea.') : '';
   if (!cual || antes.vel !== o.vel) $('vel').value = o.vel;
   if (cual ? antes.cartas !== o.cartas : o.cartas === 'grande') ponerTexto(o.cartas !== 'grande' && innerWidth >= 1100);
-  if (!cual || antes.mueve !== o.mueve || antes.dibujo !== o.dibujo) Promise.all([pokemonQuietos(!o.mueve), estiloPokemon(o.dibujo === 'pixel')]).then(() => { if (!R) return; repintar(); listar(); if (enInicio()) pintarInicio(); });
+  if (!cual || antes.mueve !== o.mueve || antes.dibujo !== o.dibujo) Promise.all([pokemonQuietos(!o.mueve), estiloPokemon(o.dibujo === 'pixel')]).then(() => { if (R) repintar(); listar(); if (enInicio()) pintarInicio(); });
   for (const e of ['duelo', 'escena']) $(e).classList.toggle('quieta', sinAnimar());
   if (cual && otro) listar();
-  if (R && (antes.nombre !== o.nombre || otro)) { cargar(fuente, i); if (enInicio()) pintarInicio(); }
+  if (R && (antes.nombre !== o.nombre || otro)) cargar(fuente, i);
+  if (enInicio()) pintarInicio();
 }
 const almacen = crearAlmacen(() => { listar(); if (enInicio()) pintarInicio(); if (R) { ponerNotas(); $('anotar').classList.toggle('con', notas.has(i)); if (!document.body.dataset.anima) enseñarNota(); } },
   o => { const n = limpiar(o); if (JSON.stringify(n) !== JSON.stringify(opc)) { recordar(n); aplicar(n, 'cuenta'); } });
@@ -264,7 +267,7 @@ async function abrirGuardada(k) { const t = await almacen.texto(k).catch(() => n
 const ejemplo = (k, en) => fetch(`ejemplo${k}.txt`).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { if (cargar(t, en)) { $('biblioteca').close(); return true; } })
   .catch(() => { $('msg').textContent = tx('No se ha podido abrir el ejemplo. Pega el historial en la caja.'); if (!$('abrir').open) $('abrir').showModal(); });
 
-$('partidas').onclick = () => { parar(); $('msgBib').classList.remove('neutro'); quitar = null; $('msgBib').textContent = ''; listar(); $('biblioteca').showModal(); };
+$('partidas').onclick = () => { parar(); $('msgBib').classList.remove('neutro'); quitar = null; $('msgBib').textContent = ''; $('biblioteca').showModal(); listar(); };
 $('nueva').onclick = () => { $('biblioteca').close(); $('abrir').showModal(); };
 $('lista').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d) return; $('msgBib').textContent = '';
   if (d.abre) { if (await abrirGuardada(d.abre)) { $('biblioteca').close(); verInicio(false); } }
@@ -333,7 +336,7 @@ async function importar(textos) {
   } finally { b.forEach(x => { x.disabled = false; }); }
   $('entrada').value = $('iniTexto').value = ''; $('abrir').close(); const malas = trozos.length - buenas.length, rep = vistas.size - nuevas;
   const dice = error ? `${tx('La partida se ve, pero no está guardada.')} ${tx(error)}` : [nuevas ? cuantas(nuevas, '{0} partida añadida.', '{0} partidas añadidas.') : '', rep > 0 ? cuantas(rep, '{0} ya estaba guardada.', '{0} ya estaban guardadas.') : '', malas ? cuantas(malas, '{0} texto no se reconoce como historial.', '{0} textos no se reconocen como historial.') : ''].filter(Boolean).join(' ');
-  if (error || buenas.length > 1 || malas) { listar(); $('msgBib').textContent = dice; $('msgBib').classList.toggle('neutro', !error && !malas); if (!$('biblioteca').open) $('biblioteca').showModal(); } else verInicio(false);
+  if (error || buenas.length > 1 || malas) { if (!$('biblioteca').open) $('biblioteca').showModal(); listar(); $('msgBib').textContent = dice; $('msgBib').classList.toggle('neutro', !error && !malas); } else verInicio(false);
 }
 const importarArchivos = async fs => { try { importar(await Promise.all([...fs].map(abrirArchivo))); } catch { $('msg').textContent = $('iniMsg').textContent = tx('No se ha podido leer el archivo.'); } };
 $('cargar').onclick = () => importar([$('entrada').value]);
@@ -356,11 +359,20 @@ function duelo() {
     ${c.ataques.map(([n, d, e]) => `<div class="ataque"><span>${orbes(e)}</span><b>${tx(n)}</b><em>${d}</em></div>`).join('')}<div class="pieC"><span>${tx('Debilidad')} ${orbes([c.debil])} ×2</span><span>${tx('Retirada')} ${orbes(Array(c.retirada).fill('Incolora')) || '–'}</span></div></div></div><span class="arte"></span><span class="impacto" style="background-image:url(${destello(c.sitio === 'geng' ? '#ffd23f' : '#c77dff')})"></span>`);
   lucha.then(() => LUCHAN.forEach(c => cambiar(document.querySelector(`.luchador.${c.sitio} .arte`), pixelado(c.pk))));
 }
+let buscadas = false;                                    // ya se sabe si hay partidas guardadas
+const ultima = () => [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)))[0];
+async function seguir() {
+  if (R) return verInicio(false);
+  const u = ultima(); $('iniVer').disabled = true; $('iniMsg').textContent = '';
+  try { if (u ? await abrirGuardada(u[0]) : await ejemplo(1, 0)) verInicio(false); else if (u) $('iniMsg').textContent = tx('No se ha podido abrir la partida. Inténtalo de nuevo.'); }
+  finally { $('iniVer').disabled = false; }
+}
 function escena() {
   $('duelo').hidden = revisando; $('escena').hidden = $('iniCerrar').hidden = !revisando; if (!revisando) $('escenaT').textContent = '';
   if (revisando) golpe(); else { duelo(); for (const v of ['--pa', '--pb']) $('portada').style.removeProperty(v); }
-  if (!R) return;
-  $('iniVer').hidden = false; $('iniVer').textContent = almacen.partidas.has(id) ? tx('Seguir contra {0}', orden()[0]) : tx('Ver un ejemplo');
+  // La partida no se abre hasta pulsar: el nombre del rival sale del resumen guardado
+  const u = R ? null : ultima(); $('iniVer').hidden = !R && !buscadas;
+  $('iniVer').textContent = R && almacen.partidas.has(id) ? tx('Seguir contra {0}', orden()[0]) : u ? tx('Seguir contra {0}', u[1].rival) : tx('Ver un ejemplo');
 }
 // Con una partida abierta: el golpe más fuerte de la partida abierta, con el tablero tal como estaba justo antes
 function golpe() {
@@ -378,6 +390,9 @@ function golpe() {
 // Las últimas partidas, cada una con los dos Pokémon que más daño hicieron
 const EJEMPLOS = [{ ej: 1, rival: 'Leo', gana: true, premios: [6, 3], pokemon: ['Dipplin', 'Dragapult ex'] }, { ej: 2, rival: 'Marta', gana: true, premios: [6, 2], pokemon: ['Dipplin', 'Zoroark ex de N'] }];
 let vistasInicio = '';
+// Los dibujos de las fichas se piden cuando asoman en la pantalla
+let fichasVistas = false;
+const vigia = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) { fichasVistas = true; vigia.disconnect(); tarjetas(); } });
 function tarjetas() {
   const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada))).slice(0, 6), hay = l.length > 0;
   $('sinPartidas').hidden = hay; $('tuyas').classList.toggle('pocas', l.length < 3);
@@ -386,7 +401,7 @@ function tarjetas() {
     return `<button ${p.ej ? `data-ej="${p.ej}"` : `data-abre="${h(k)}"`} style="--pa:var(--${clase(a)});--pb:var(--${clase(b)})"><span class="duelo" aria-hidden="true"><span class="arte">${a ? figura(a) : ''}</span><span class="arte">${b ? figura(b) : ''}</span></span><span class="dato"><strong>${tx('Contra {0}', h(p.rival))}</strong><b>${r} ${h(p.premios?.join('-') ?? '')}</b><small>${[isNaN(f) ? '' : dia(f), n ? cuantas(n, '{0} nota', '{0} notas') : ''].filter(Boolean).join(' · ')}</small></span></button>`; };
   const todas = hay ? l : EJEMPLOS.map(p => ['', p]); $('tarjetas').innerHTML = todas.map(una).join('');
   const nombres = todas.flatMap(x => x[1].pokemon ?? []).filter(Boolean), marca = nombres.join();
-  if (marca !== vistasInicio) { vistasInicio = marca; traerFiguras(nombres).then(() => { if (enInicio()) tarjetas(); }); }
+  if (fichasVistas && marca !== vistasInicio) { vistasInicio = marca; traerFiguras(nombres).then(() => { if (enInicio()) tarjetas(); }); }
 }
 $('tarjetas').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.ej ? await ejemplo(+d.ej, 0) : await abrirGuardada(d.abre)) verInicio(false); };
 
@@ -414,7 +429,7 @@ async function copiar(t) {
 $('informe').onclick = async () => { const bien = await informe(true).then(copiar).catch(() => false); $('msgInf').textContent = bien ? tx('Informe copiado. Pégalo en el chat.') : tx('No se ha podido copiar. Inténtalo de nuevo.'); };
 $('listaErrores').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d || !(await abrirGuardada(d.k))) return; const k = jugadas.findIndex(g => g.some(q => P.eventos[q].linea === +d.l)); verInicio(false); if (k >= 0) ir(k); };
 
-$('irInicio').onclick = () => verInicio(true); $('iniVer').onclick = () => verInicio(false);
+$('irInicio').onclick = () => verInicio(true); $('iniVer').onclick = seguir;
 $('iniCerrar').onclick = () => { revisando = false; pintarInicio(); $('iniVer').focus(); };   // vuelve el combate de la portada
 $('iniLista').onclick = () => $('partidas').click(); $('iniCargar').onclick = () => importar([$('iniTexto').value]); $('iniElegir').onclick = () => $('archivo').click();
 $('iniIdioma').onchange = e => { const o = { ...opc, idioma: e.target.value }; aplicar(o, 'idioma'); recordar(o); almacen.opciones(o); };
@@ -455,11 +470,12 @@ const arrancar = async d => {
   if (d?.vel) $('vel').value = d.vel;
   if (d?.borrador) $('entrada').value = d.borrador;
   if (d?.fuente) { cargar(d.fuente, d.i ?? 0); verInicio(false); }
-  else {                                                // la última partida añadida; si no hay ninguna, un ejemplo
+  else {                                                // la portada no abre ninguna partida: espera a que se pida
+    pintarInicio();
     await Promise.race([almacen.algo, new Promise(r => setTimeout(r, 5000))]);
-    const u = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)))[0];
-    if (!R && !(u && await abrirGuardada(u[0])) && !R) await ejemplo(1, 0);
+    buscadas = true; if (enInicio()) pintarInicio();
   }
+  vigia.observe($('tarjetas'));
   document.querySelectorAll('.cristal').forEach(e => lente(e)); lente(gota, { borde: 15, fuerza: 24, blur: 0 });
 };
 if (window.claude?.hot?.ready) window.claude.hot.ready(arrancar); else arrancar(window.claude?.hot?.data);
