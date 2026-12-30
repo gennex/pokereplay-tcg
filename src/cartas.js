@@ -77,6 +77,21 @@ export function datos(carta) {
   const tipo = x?.[0] ?? c[0] ?? null;
   return { tipo, ps: x?.[1] ?? c[1] ?? null, clase: tipo ? TIPO[tipo] : 'nada', grupo: CARTAS[n] || ANIM[n] ? 'pokemon' : 'otra' };
 }
+// PS que le quedan: los de la carta, más lo que suman las cartas unidas, menos el daño. Efectos comprobados en TCGdex.
+// Si hay algo que los cambia y no se puede saber cuánto, no se dice nada.
+const SUMAN = { 'Capa de Héroes': () => 100, 'Pesa Recia de Cintia': x => (/ de Cintia$/.test(soloNombre(x.nombre)) ? 70 : 0), 'Energía Planta Creciente': (x, d) => (d.clase === 'planta' ? 20 : 0) };
+const CAMBIAN = new Set(['Amuleto de Bravura', 'Botas Pesadas', 'Capa de Dureza', 'Capa Suntuosa', 'Energía Fuego Calor', 'Escudo Oxidado', 'Faldón Furia Luchadora', 'Gran Amuleto', 'Insignia de Héroes', 'Insignia del Recorrido Insular', 'Pesas Culturismo', 'Protectores Acolchados', 'Tanque de Energía Potenciadora del Pasado']);
+export function quedan(x, estadio) {
+  const d = datos(x.nombre), l = x.unidas.map(soloNombre), e = estadio && soloNombre(estadio), sube = x.pila.length > 1;
+  if (!d.ps || l.some(c => CAMBIAN.has(c)) || (e === 'Montaña Gravedad' && sube) || (e === 'Centro de Entrenamiento' && sube) || (e === 'Estadio Animado' && !sube)) return null;
+  return Math.max(0, d.ps + l.reduce((a, c) => a + (SUMAN[c]?.(x, d) ?? 0), 0) - x.dano);
+}
+// Ancho de la palabra más larga, en letras: así un nombre se achica antes que partirse
+let regla; const largos = new Map();
+export const ancho = t => { if (!largos.has(t)) { regla ??= document.createElement('canvas').getContext('2d'); regla.font = `700 100px ${getComputedStyle(document.body).fontFamily}`; largos.set(t, regla.measureText(t).width / 98); } return largos.get(t); };
+const largo = n => Math.max(...n.split(' ').map(ancho)).toFixed(2);
+// En las cartas pequeñas, una palabra larga se parte por sílabas y con guion
+const silabas = n => n.replace(/\p{L}{9,}/gu, p => p.replace(/(?<=\p{L}{3})(?<=[aeiouáéíóú])(?=[bcdfgjklmnñpqrstvz][aeiouáéíóú]\p{L}{2})/gu, '\u00ad'));
 const animacion = k => (quietos && fijas.get(k)) || listas.get(k) || null;
 const dibujo = n => {
   const c = clave(n), k = 'x:' + c, px = pixel && animacion(k), a = px || animacion(c);   // hasta que llega el pixelado sigue el otro
@@ -98,7 +113,7 @@ const RANGO = { Objeto: 'Objeto', Partidario: 'Partidario', Estadio: 'Estadio', 
 export function mini(n) {
   if (!n) return '<span class="mini reverso" aria-hidden="true"></span>';
   const d = datos(n);
-  return `<span class="mini t-${d.clase} g-${d.grupo.toLowerCase()}" data-c="${String(n).replace(/"/g, '&quot;')}" title="${h(n)}${edicion(n) && ` (${edicion(n)})`}">${retrato(n, d)}<span class="nom">${h(d.grupo === 'energia' ? n.replace(/^Energía /, '') : n)}</span></span>`;
+  return `<span class="mini t-${d.clase} g-${d.grupo.toLowerCase()}" data-c="${String(n).replace(/"/g, '&quot;')}" title="${h(n)}${edicion(n) && ` (${edicion(n)})`}">${retrato(n, d)}<span class="nom"><span>${h(silabas(soloNombre(d.grupo === 'energia' ? n.replace(/^Energía /, '') : n)))}</span></span></span>`;
 }
 export function grande(n) {
   const d = datos(n);
@@ -114,11 +129,11 @@ export function crearPokemon(uid) {
   return b;
 }
 const poner = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
-export function actualizarPokemon(b, x, { toca, dudoso }) {
-  const d = datos(x.nombre), [nom, pie, arte, bajo, dano] = b.children;
-  b.className = `carta t-${d.clase}${toca ? ' toca' : ''}${dudoso ? ' dudosa' : ''}`;
-  poner(nom, h(x.nombre)); poner(pie, d.ps ? tx('{0} PS', d.ps) : ''); poner(arte, dibujo(x.nombre));
+export function actualizarPokemon(b, x, { toca, dudoso, estadio }) {
+  const d = datos(x.nombre), ps = quedan(x, estadio), [nom, pie, arte, bajo, dano] = b.children;
+  b.className = `carta t-${d.clase}${toca ? ' toca' : ''}${dudoso ? ' dudosa' : ''}${x.unidas.length > 1 ? ' llena' : ''}`;
+  poner(nom, `<span style="--pl:${largo(soloNombre(x.nombre))}">${h(silabas(soloNombre(x.nombre)))}</span>`); poner(pie, ps === null ? '' : tx('{0} PS', `<b>${ps}</b>`)); poner(arte, dibujo(x.nombre));
   poner(bajo, x.unidas.filter(esEnergia).map(orbe).join('') + x.unidas.filter(c => !esEnergia(c)).map(c => `<em title="${h(c)}">${ilustracion(c) ? `<i class="foto" style="background-image:url(${ilustracion(c)})"></i>` : icono('Herramienta')}<span>${h(c)}</span></em>`).join(''));
   poner(dano, x.dano ? String(x.dano) : '');
-  b.setAttribute('aria-label', [soloNombre(x.nombre), d.tipo && tx('tipo {0}', tx(d.tipo)), x.dano && tx('{0} de daño', x.dano), x.unidas.length && tx('lleva {0}', x.unidas.map(soloNombre).join(', ')), dudoso && tx('Dudoso')].filter(Boolean).join(', '));
+  b.setAttribute('aria-label', [soloNombre(x.nombre), d.tipo && tx('tipo {0}', tx(d.tipo)), x.dano && tx('{0} de daño', x.dano), ps !== null && tx('{0} PS', ps), x.unidas.length && tx('lleva {0}', x.unidas.map(soloNombre).join(', ')), dudoso && tx('Dudoso')].filter(Boolean).join(', '));
 }

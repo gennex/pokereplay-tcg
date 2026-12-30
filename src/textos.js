@@ -8,6 +8,7 @@ export const TEXTOS = [
   ['Ver la partida', 'Watch the match', '対戦を見る', 'Partie ansehen'],
   ['Cómo conseguirlo', 'How to get it', '取得方法', 'So bekommst du es'],
   ['Tus partidas', 'Your matches', 'あなたの対戦', 'Deine Partien'],
+  ['Última partida', 'Latest match', '最新の対戦', 'Letzte Partie'], ['Menú', 'Menu', 'メニュー', 'Menü'], ['Le quedan {0} PS.', '{0} HP left.', '残りHPは{0}です。', 'Noch {0} KP.'],
   ['Ver todas', 'See all', 'すべて見る', 'Alle ansehen'],
   ['Aún no has añadido ninguna. Estas son de ejemplo.', 'You haven’t added any yet. These are examples.', 'まだ対戦がありません。これはサンプルです。', 'Du hast noch keine hinzugefügt. Das sind Beispiele.'],
   ['Seguir contra {0}', 'Continue vs {0}', '{0}戦の続きを見る', 'Weiter gegen {0}'],
