@@ -1,9 +1,10 @@
 // ARCHIVOS: leer y descargar partidas en .txt. El archivo es el historial tal cual, sin nada añadido.
-// Cada historial empieza por la línea «Preparación», así que un texto puede traer varios seguidos.
+// Cada historial empieza por la línea «Preparación» (o como se diga en su idioma), así que un texto puede traer varios seguidos.
 import { tx } from './idiomas.js';
+import { EMPIEZA } from './lector.js';
 export function separar(texto) {
   const t = String(texto).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
-  return t.split(/^(?=[ \t]*Preparación[ \t]*$)/m).map(x => x.trim()).filter(Boolean);
+  return t.split(EMPIEZA).map(x => x.trim()).filter(Boolean);
 }
 // Acepta también archivos guardados con el Bloc de notas en formatos antiguos
 export async function abrirArchivo(f) {
@@ -25,7 +26,7 @@ export function leerCopia(t) {
     ...(Array.isArray(p.mazos) ? { mazos: [0, 1].map(n => (typeof p.mazos[n] === 'string' ? p.mazos[n].slice(0, 40) : '')) } : {}),
     notas: Object.fromEntries(Object.entries(p.notas && typeof p.notas === 'object' ? p.notas : {}).filter(([l, n]) => /^\d+$/.test(l) && typeof n?.t === 'string' && n.t).map(([l, n]) => [l, { c: ['fallo', 'duda', 'acierto', 'error'].includes(n.c) ? n.c : 'fallo', t: n.t.slice(0, 2000), ...(typeof n.j === 'string' ? { j: n.j.slice(0, 400) } : {}), ...(n.ok === true ? { ok: true } : {}) }])) }));
 }
-const permiso = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
+const permiso = globalThis.window?.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 const MOTIVO = { declined: '', rate_limited: 'Espera unos segundos y vuelve a exportar.', host_unavailable: 'Esta aplicación no permite descargar archivos. Abre la página en un navegador.' };
 export async function descargar(nombre, texto, tipo = 'text/plain') {
   if (!permiso) {                                        // fuera de claude.ai: descarga normal del navegador

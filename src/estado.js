@@ -5,7 +5,7 @@
 // que se descartan en un KO) cuestan mucho y se abandonan. Al final se elige el camino de menor
 // coste, y se marca como dudosa toda elección con una alternativa casi igual de buena.
 
-import { igual, soloNombre } from './nombres.js';
+import { igual, soloNombre, plano, esEnergia } from './nombres.js';
 
 const CHOQUE = 100;      // contradice el texto
 const RARO = 5;          // posible, pero muy poco probable
@@ -13,7 +13,8 @@ const MARGEN = 5;        // alternativas a menos de esta distancia del mejor cam
 const MAX_CAMINOS = 400;
 const BARAJA = 60, PREMIOS = 6;
 
-const esEnergia = c => /^Energía /.test(c);
+// «Bosque Vitalidad» en todos los idiomas: deja evolucionar en el turno en que el Pokémon entra en juego
+const BOSQUE = new Set(['bosque vitalidad', 'bosque de vitalidad', 'forest of vitality', 'foret de vitalite', 'wald der vitalitat', 'bosco della vitalita', 'floresta da vitalidade']);
 const quitar = (lista, x) => { let i = lista.indexOf(x); if (i < 0) i = lista.findIndex(c => igual(c, x)); if (i < 0) return false; lista.splice(i, 1); return true; };
 // Cuántas cartas de `a` faltan en `b`, y cuántas sobran
 function diferencia(a, b) { const r = [...b]; let faltan = 0; for (const c of a) if (!quitar(r, c)) faltan++; return faltan + r.length; }
@@ -22,7 +23,7 @@ function clonar(e) {
   const jugadores = {};
   for (const j in e.jugadores) {
     const p = e.jugadores[j], pk = x => x && { ...x, pila: [...x.pila], unidas: [...x.unidas], usadas: [...x.usadas] };
-    jugadores[j] = { ...p, activo: pk(p.activo), banca: p.banca.map(pk), mano: [...p.mano], descartes: [...p.descartes] };
+    jugadores[j] = { ...p, activo: pk(p.activo), banca: p.banca.map(pk), mano: [...p.mano], descartes: [...p.descartes], perdida: [...p.perdida], aparte: [...p.aparte] };
   }
   return { ...e, estadio: e.estadio && { ...e.estadio }, jugadores };
 }
@@ -31,6 +32,8 @@ const buscar = (e, uid) => { for (const j in e.jugadores) for (const x of enJueg
 // Dos Pokémon con la misma firma son intercambiables: elegir uno u otro no cambia nada.
 const firma = (x, t, z) => JSON.stringify([z, x.nombre, x.pila, [...x.unidas].sort(), x.dano, x.entro === t, x.evoluciono === t, [...x.usadas].sort()]);
 const clave = e => JSON.stringify(Object.values(e.jugadores).map(p => [p.activo && [p.activo.uid, firma(p.activo, e.turno)], p.banca.map(x => x.uid + firma(x, e.turno)).sort(), p.retirado, p.descartes.length]));
+// Cartas que descartan lo que sobra de mirar el mazo, y no de la mano: Guía de Exploración
+const GUIA = new Set(['explorer s guidance', 'fuhrung des entdeckers', 'guia de exploracion', 'guida dell esploratore', 'guide d exploration', 'lideranca do explorador']);
 
 export function calcular(partida) {
   const { jugadores: J, eventos, yo } = partida;
@@ -57,9 +60,14 @@ export function calcular(partida) {
     // Evolucionar por el efecto de otra carta: si después se baraja, la evolución sale del mazo
     if (e.tipo === 'evolucionar' && e.sub) k.delMazo = (hijos.get(e.padre) ?? []).some(h => h.tipo === 'barajar' && h.j === e.j && h.id > e.id);
     // ¿Va toda la mano al mazo, o solo algunas cartas?
-    if (e.tipo === 'manoAlMazo') k.todaLaMano = /ha barajado las cartas de su mano/.test(eventos[i - 1]?.texto ?? '') && eventos[i - 1].j === e.j;
+    if (e.tipo === 'manoAlMazo') k.todaLaMano = eventos[i - 1]?.que === 'manoBarajada' && eventos[i - 1].j === e.j;
+    // Billete de Canje: baraja los premios, los pone bajo el mazo y coge otros tantos
+    if (e.tipo === 'manoAlMazo') k.dePremios = eventos[i - 1]?.que === 'premiosBarajados' && eventos[i + 1]?.a === 'premios';
+    if (e.tipo === 'descartar' && e.padre !== null && GUIA.has(plano(soloNombre(eventos[e.padre].carta ?? '')))) k.delMazo = true;
     if (e.tipo === 'descartar' && e.padre !== null && eventos[e.padre].tipo === 'estadio') k.esEstadio = true;
     // Una carta que cura y devuelve Energías a la mano las quita de ese Pokémon, no de los descartes
+    if (e.tipo === 'recuperar') k.delPremio = (hijos.get(e.padre) ?? []).some(h => h.tipo === 'llevar' && h.a === 'premios' && h.id > e.id);
+    if (e.tipo === 'recuperar') k.buscada = (hijos.get(e.padre) ?? []).some(h => h.tipo === 'barajar' && h.id > e.id);
     if (e.tipo === 'recuperar') k.curado = (hijos.get(e.padre) ?? []).find(h => h.tipo === 'curar' && h.j === e.j && h.id < e.id)?.pokemon;
     if (e.tipo === 'contadores') {                           // el texto a veces se equivoca de dueño
       const act = e.padre !== null && eventos[e.padre].tipo === 'activar';
@@ -73,6 +81,8 @@ export function calcular(partida) {
     const sale = [];
     const uno = (f, coste = 0, uid = null, opciones = null) => {
       const e = clonar(e0), notas = [];
+      // Lo que quedó suelto al irse un Pokémon, si el texto no dice nada más, va a los descartes
+      if (!ev.sub) for (const q of Object.values(e.jugadores)) if (q.aparte.length) q.descartes.push(...q.aparte.splice(0));
       f(e, notas); sale.push({ e, coste, uid, notas, opciones });
     };
     const T = e0.turno, P = e => e.jugadores[ev.j];
@@ -128,6 +138,7 @@ export function calcular(partida) {
       }); break;
       case 'manoAlMazo': uno((e, n) => {
         const p = P(e), total = p.mano.length + p.oculta;
+        if (k.dePremios) { p.premios -= ev.n; p.mazo += ev.n; return; }
         for (let i = 0; i < ev.n; i++) deMano(e, n, ev.cartas?.[i]);
         if (k.todaLaMano) { if (total !== ev.n) nota(n, 'incoherencia', `${ev.j} devuelve ${ev.n} cartas y la cuenta daba ${total}.`); p.mano = []; p.oculta = 0; }
         p.mazo += ev.n;
@@ -141,16 +152,56 @@ export function calcular(partida) {
         e.estadio = { carta: ev.carta, j: ev.j };
       }); break;
       case 'descartar': uno((e, n) => {
-        if (k.esEstadio) { if (!P(e).descartes.some(c => igual(c, ev.cartas?.[0]))) nota(n, 'incoherencia', 'El Estadio descartado no coincide.'); return; }
-        for (let i = 0; i < ev.n; i++) { const c = ev.cartas?.[i]; deMano(e, n, c); P(e).descartes.push(c ?? 'Carta desconocida'); }
+        if (k.esEstadio) { const q = P(e), x = ev.cartas?.length === 1 && !q.descartes.some(c => igual(c, ev.cartas[0])) && enJuego(q).find(y => igual(y.nombre, ev.cartas[0]));
+          if (x) { q.descartes.push(x.nombre); q.aparte.push(...x.pila.slice(0, -1), ...x.unidas); sacarDeJuego(q, x); return; }   // Estadio que hace descartar Pokémon
+          if (!Object.values(e.jugadores).some(p => p.descartes.some(c => igual(c, ev.cartas?.[0])))) nota(n, 'incoherencia', 'El Estadio descartado no coincide.'); return; }
+        for (let i = 0; i < ev.n; i++) { const c = ev.cartas?.[i]; if (k.delMazo) P(e).mazo--; else deMano(e, n, c); P(e).descartes.push(c ?? 'Carta desconocida'); }
       }); break;
       case 'curar': elegir(ev.j, ev.pokemon, null, x => (x.dano >= ev.n ? 0 : CHOQUE), x => { x.dano = Math.max(0, x.dano - ev.n); }); break;
       case 'recuperar': if (k.curado) {
         elegir(ev.j, k.curado, null, x => (x.unidas.some(c => igual(c, ev.carta)) ? 0 : CHOQUE), (x, e, n) => { if (!quitar(x.unidas, ev.carta)) nota(n, 'incoherencia', `${k.curado} no tenía ${ev.carta}.`); P(e).mano.push(ev.carta); });
       } else uno((e, n) => {
-        if (!quitar(P(e).descartes, ev.carta)) nota(n, 'incoherencia', `${ev.carta} no estaba en los descartes.`);
-        P(e).mano.push(ev.carta);
+        const p = P(e);
+        for (const c of ev.carta ? [ev.carta] : ev.cartas ?? []) {
+          if (quitar(p.descartes, c) || quitar(p.aparte, c)) { p.mano.push(c); continue; }
+          const x = enJuego(p).find(y => igual(y.nombre, c));                // un Pokémon que vuelve a la mano: su texto solo lo nombra a él
+          if (x && !k.delPremio) { p.mano.push(x.pila[x.pila.length - 1]); p.aparte.push(...x.pila.slice(0, -1), ...x.unidas); if (enJuego(p).filter(y => igual(y.nombre, c)).length > 1) nota(n, 'dudoso', `Pudo ser otro ${c}.`); sacarDeJuego(p, x); continue; }
+          const y = enJuego(p).find(z => z.unidas.some(u => igual(u, c)));
+          if (y && !k.delPremio) { quitar(y.unidas, c); p.mano.push(c); continue; }
+          if (k.delPremio) p.premios--; else { p.mazo--; if (!k.buscada) nota(n, 'dudoso', `No se sabe de dónde sale ${c}; supongo que del mazo.`); }
+          p.mano.push(c);
+        }
       }); break;
+      case 'llevar': uno((e, n) => {                          // a los descartes, a la Zona Perdida o a los premios
+        const p = P(e), cs = ev.cartas ?? [], poner = c => { if (ev.a === 'premios') p.premios++; else p[ev.a].push(c ?? 'Carta desconocida'); };
+        for (let i = 0; i < ev.n; i++) {
+          const c = cs[i];
+          if (ev.a === 'premios' && c && quitar(p.descartes, c)) { poner(c); continue; }
+          if (ev.a === 'perdida' && c) {
+            const y = enJuego(p).find(z => z.unidas.some(u => igual(u, c)));
+            if (y) { quitar(y.unidas, c); poner(c); continue; }
+            if (e.estadio && igual(e.estadio.carta, c)) { e.estadio = null; poner(c); continue; }
+            const x = enJuego(p).find(z => igual(z.nombre, c));
+            if (x) { p.perdida.push(...x.pila, ...x.unidas); sacarDeJuego(p, x); continue; }
+            if (quitar(p.mano, c) || quitar(p.descartes, c)) { poner(c); continue; }
+          }
+          p.mazo--; poner(c);                                  // lo normal es que salga del mazo
+        }
+      }); break;
+      case 'involucionar': elegir(ev.j, ev.pokemon, ev.zona, x => (x.pila.length > 1 ? 0 : CHOQUE), (x, e) => {
+        if (x.pila.length > 1) { do P(e).aparte.push(x.pila.pop()); while (x.pila.length > 1 && !igual(x.pila[x.pila.length - 1], ev.a)); x.nombre = x.pila[x.pila.length - 1]; }
+      }); break;
+      case 'moverContadores': {
+        // El texto a veces se equivoca de dueño: si no tiene ese Pokémon, es del otro
+        const vistos = new Set(), T10 = ev.n * 10, duenoDe = (j, c) => (enJuego(e0.jugadores[j]).some(x => igual(x.nombre, c)) ? j : rivalDe(j) ?? j), ja = duenoDe(ev.deQuien, ev.de), jb = duenoDe(ev.j, ev.pokemon);
+        for (const a of enJuego(e0.jugadores[ja])) for (const b of enJuego(e0.jugadores[jb])) {
+          if (a.uid === b.uid || !igual(a.nombre, ev.de) || !igual(b.nombre, ev.pokemon)) continue;
+          const f = firma(a, T, a === e0.jugadores[ja].activo ? 'activo' : 'banca') + firma(b, T, b === e0.jugadores[jb].activo ? 'activo' : 'banca'); if (vistos.has(f)) continue; vistos.add(f);
+          uno(e => { const x = buscar(e, a.uid); x.dano = Math.max(0, x.dano - T10); buscar(e, b.uid).dano += T10; }, a.dano >= T10 ? 0 : CHOQUE, b.uid);
+        }
+        if (!sale.length) uno((e, n) => nota(n, 'incoherencia', `No encuentro a ${ev.de} o a ${ev.pokemon}.`), CHOQUE);
+        break;
+      }
       case 'unir': elegir(ev.j, ev.pokemon, ev.zona,
         x => (!esEnergia(ev.carta) && x.unidas.some(c => !esEnergia(c)) ? CHOQUE : 0),   // con una herramienta puesta no cabe otra, así que fue a otro igual
         (x, e, n) => {
@@ -160,7 +211,7 @@ export function calcular(partida) {
           else if (!quitar(P(e).descartes, ev.carta)) { deMano(e, n, ev.carta); nota(n, 'dudoso', `No se sabe de dónde sale ${ev.carta}; supongo que de la mano.`); }
         }); break;
       case 'evolucionar': elegir(ev.j, ev.pokemon, ev.zona,
-        x => (x.entro !== T && x.evoluciono !== T ? 0 : igual(e0.estadio?.carta, 'Bosque Vitalidad') ? 1 : RARO),
+        x => (x.entro !== T && x.evoluciono !== T ? 0 : BOSQUE.has(plano(soloNombre(e0.estadio?.carta ?? ''))) ? 1 : RARO),
         (x, e, n) => { if (k.delMazo) P(e).mazo--; else deMano(e, n, ev.carta); x.pila.push(ev.carta); x.nombre = ev.carta; x.evoluciono = T; x.usadas = []; }); break;
       case 'usar': elegir(ev.j, ev.pokemon, k.esAtaque ? 'activo' : null,
         x => (x.usadas.includes(ev.habilidad) ? RARO : 0),
@@ -191,10 +242,12 @@ export function calcular(partida) {
         }); break;
       case 'descartarUnidas':
         if (k.deKO) { uno(e => P(e).descartes.push(...(ev.cartas ?? []))); break; }
+        // Las cartas de un Pokémon que acaba de volver a la mano
+        if (ev.cartas?.length && ev.sub && (l => ev.cartas.every(c => quitar(l, c)))([...e0.jugadores[ev.j].aparte])) { uno(e => { for (const c of ev.cartas) { quitar(P(e).aparte, c); P(e).descartes.push(c); } }); break; }
         // Puede descartar cartas de varios Pokémon iguales a la vez: el texto solo nombra a uno
         if (ev.cartas?.length > 1) {
-          const e = clonar(e0), ig = enJuego(P(e)).filter(x => igual(x.nombre, ev.pokemon)), tocados = new Set();
-          const cabe = ev.cartas.every(c => { const x = ig.find(y => !tocados.has(y) && y.unidas.some(u => igual(u, c))); return x && tocados.add(x) && quitar(x.unidas, c); });
+          const e = clonar(e0), iguales = enJuego(P(e)).filter(x => igual(x.nombre, ev.pokemon)), restan = [...ev.cartas], bastan = iguales.length && (iguales.forEach(x => x.unidas.forEach(u => quitar(restan, u))), !restan.length), ig = bastan ? iguales : enJuego(P(e)), tocados = new Set();
+          const cabe = ev.cartas.every(c => { const x = ig.find(y => (!bastan || !tocados.has(y)) && y.unidas.some(u => igual(u, c))); return x && (bastan ? tocados.add(x) : true) && quitar(x.unidas, c) && tocados.add(x); });
           if (cabe) {
             P(e).descartes.push(...ev.cartas);
             const llevan = enJuego(e0.jugadores[ev.j]).filter(x => igual(x.nombre, ev.pokemon) && ev.cartas.some(c => x.unidas.some(u => igual(u, c)))).length;
@@ -224,7 +277,7 @@ export function calcular(partida) {
   // --- Recorrido de todas las posibilidades ---
   function recorrer(inicialYo) {
     const inicio = { turno: 0, deQuien: null, estadio: null, ganador: null, jugadores: {} };
-    for (const j of J) inicio.jugadores[j] = { activo: null, banca: [], mano: [], oculta: 0, mazo: BARAJA, descartes: [], premios: 0, retirado: null };
+    for (const j of J) inicio.jugadores[j] = { activo: null, banca: [], mano: [], oculta: 0, mazo: BARAJA, descartes: [], perdida: [], aparte: [], premios: 0, retirado: null };
     const capas = [[{ e: inicio, ida: 0, padres: [] }]];
     let recortado = false;
     eventos.forEach((ev, i) => {
@@ -280,6 +333,7 @@ export function calcular(partida) {
       avisos.push({ tipo: ev.tipo === 'usar' ? 'menor' : 'dudoso', linea: ev.linea, texto: ev.tipo === 'usar'
         ? `${ev.habilidad} pudo usarla otro ${ev.pokemon}.` : `Pudo ser otro ${ev.objetivo ?? ev.pokemon}: hay ${otras.size + 1} opciones. Se muestra la más probable.` });
     }
+    if (ev.firma) avisos.push({ tipo: 'correccion', linea: ev.linea, texto: `El texto dice que esto lo hace ${ev.firma}, pero es de ${ev.j}.` });
     avisos.push(...n.mejor.notas);
     const estado = n.e;
     return { evento: ev, estado, uid, dudoso, alternativas: [...otras], enDuda: dudasEn(capas[i + 1], n) };
@@ -304,22 +358,22 @@ export function calcular(partida) {
     comprobar(`KO de ${j}`, kos, entraron - enJuego(fin.jugadores[rivalDe(j)]).length);
     // Las 60 cartas tienen que seguir estando en algún sitio
     const p = fin.jugadores[j];
-    comprobar(`Cartas totales de ${j}`, BARAJA, p.mazo + p.premios + p.mano.length + p.oculta + p.descartes.length
+    comprobar(`Cartas totales de ${j}`, BARAJA, p.mazo + p.premios + p.mano.length + p.oculta + p.descartes.length + p.perdida.length + p.aparte.length
       + enJuego(p).reduce((s, x) => s + x.pila.length + x.unidas.length, 0) + (fin.estadio?.j === j ? 1 : 0));
   }
   let bancas = 0, bien = 0;
   pasos.forEach(({ evento: e, estado }) => {
     if (e.tipo !== 'resumen') return;
-    const m = (e.desglose ?? []).map(d => d.match(/^(\d+) Pokémon en Banca:/)).find(Boolean);
+    const m = e.cuentas?.banca;
     const atac = e.padre !== null && eventos[e.padre].j;
-    if (m && atac) { bancas++; if (estado.jugadores[atac].banca.length === +m[1]) bien++; }
+    if (m !== undefined && atac) { bancas++; if (estado.jugadores[atac].banca.length === m) bien++; }
   });
   if (bancas) comprobar('Tamaño de la Banca en los ataques', bancas, bien);
   // Rencor Contenido hace 50 por cada carta en la mano del rival, y el texto dice cuántas son
   let rencor = 0, clavadas = 0;
   pasos.forEach(({ evento: e, estado }) => {
-    const m = e.tipo === 'resumen' && e.padre !== null && eventos[e.padre].ataque === 'Rencor Contenido' && (e.desglose ?? []).map(d => d.match(/^(\d+) cartas? en la mano:/)).find(Boolean);
-    if (m) { const p = estado.jugadores[eventos[e.padre].rival]; rencor++; if (p.mano.length + p.oculta === +m[1]) clavadas++; }
+    const m = e.tipo === 'resumen' && e.padre !== null && eventos[e.padre].ataque === 'Rencor Contenido' && e.cuentas?.mano;
+    if (m) { const p = estado.jugadores[eventos[e.padre].rival]; rencor++; if (p.mano.length + p.oculta === m) clavadas++; }
   });
   if (rencor) comprobar('Tamaño de la mano según los ataques', rencor, clavadas);
   const manos = eventos.filter((e, i) => e.tipo === 'devolverMano' || info[i].todaLaMano).length;

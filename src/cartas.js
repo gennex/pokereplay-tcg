@@ -1,9 +1,12 @@
 // CARTAS: datos (tipo, PS, animación) y dibujo de cada carta genérica.
 import { tx } from './idiomas.js';
-import { soloNombre, codigoDe } from './nombres.js';
-export { soloNombre };
+import { soloNombre, codigoDe, enEspanol, ponerNombres, hayNombres, esEnergia, plano } from './nombres.js';
+import { real, prepararReales } from './reales.js';
+export { soloNombre, esEnergia };
 export const h = s => soloNombre(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const TIPO = { Planta: 'planta', Fuego: 'fuego', Agua: 'agua', Rayo: 'rayo', 'Psíquico': 'psiquico', 'Psíquica': 'psiquico', Lucha: 'lucha', Oscura: 'oscura', 'Metálica': 'metalica', 'Dragón': 'dragon', Incolora: 'incolora', Hada: 'hada' };
+// Una Energía que no esté en la tabla de nombres, en cualquier idioma del juego
+const DE_ENERGIA = [[/grass|plant|pflanz|erba/, 'Planta'], [/\bfire|feu|fuoco|fogo/, 'Fuego'], [/water|\beau\b|wasser|acqua|agua/, 'Agua'], [/lightning|electri|elektro|lampo|\braio/, 'Rayo'], [/psych|psico|psiqu|\bpsy\b/, 'Psíquica'], [/fighting|combat|kampf|lotta|luta/, 'Lucha'], [/dark|obscur|finster|oscur|escur|noturn/, 'Oscura'], [/metal/, 'Metálica']];
 const TRAZO = {
   planta: 'M20 4C10 4 4 9 4 16c0 2 1 4 1 4s2-7 9-10c-5 4-7 8-7 10 8 1 13-5 13-16z', fuego: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 4 1-2 2-5 1-9z',
   agua: 'M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z', rayo: 'M13 2 5 14h6l-1 8 9-13h-6z', psiquico: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zm10-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
@@ -25,22 +28,28 @@ export async function cargarDatos() {
   const [c, a, f, k] = await Promise.all([pedir('datos/cartas.json'), pedir('datos/animaciones.json'), pedir('datos/dibujos.json'), pedir('datos/codigos.json')]);
   CODIGOS = k; CARTAS = c; FOTO = f; ANIM = a.nombres ?? {}; PAQ = a.paquetes ?? {}; avisarDatos();
 }
+// Los datos van por el nombre español. La tabla con los demás idiomas solo se descarga si hace falta.
+let pidiendo;
+const traerNombres = () => (hayNombres() ? null : (pidiendo ??= fetch('datos/nombres.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(ponerNombres).catch(() => { pidiendo = null; })));
+const conNombres = l => (l.every(n => !n || conocida(n)) ? null : traerNombres());
+const conocida = n => esEnergia(n) || !!(CARTAS[soloNombre(n)] || clave(n)) || FOTO[soloNombre(n)] !== undefined;
 // Si un nombre tiene varias versiones, el tipo y los PS solo salen cuando un ataque de la partida lo aclara.
-export function prepararCartas(eventos) {
+export async function prepararCartas(eventos, lengua = 'es') {
+  if (lengua !== 'es') await traerNombres();
   vistas = {};
   const nombres = new Set();
   for (const e of eventos) {
-    const d = e.pokemon && CARTAS[soloNombre(e.pokemon ?? '')]?.[2]?.[e.ataque ?? e.habilidad];
+    const d = e.pokemon && CARTAS[enEspanol(e.pokemon ?? '')]?.[2]?.[e.ataque ?? e.habilidad];
     if (d) vistas[e.pokemon] = d;
     [e.pokemon, e.objetivo, e.carta, ...(e.cartas ?? [])].forEach(n => n && nombres.add(n));
   }
-  const sueltas = [...new Set([...nombres].map(n => FOTO[soloNombre(n)]).filter(x => x !== undefined))].map(n => bajar(`dibujos/${n}.json`, fotos));
-  partida = [...nombres]; return Promise.all([...sueltas, traer(partida)]);
+  const sueltas = [...new Set([...nombres].map(n => FOTO[enEspanol(n)]).filter(x => x !== undefined))].map(n => bajar(`dibujos/${n}.json`, fotos));
+  partida = [...nombres]; prepararReales(eventos, partida); return Promise.all([...sueltas, traer(partida)]);
 }
 // Los dos estilos usan los mismos paquetes, cada uno en su carpeta. Los pixelados se guardan con «x:» delante.
 let partida = [], inicio = [];
 const traer = (nombres, px = pixel) => Promise.all([...new Set(nombres.map(clave).filter(Boolean).map(a => PAQ[a]))].map(n => bajar(`${px ? 'pixel' : 'pokemon'}/${n}.json`, listas)));
-export const traerPixelados = nombres => datosListos.then(() => traer(nombres, true));
+export const traerPixelados = nombres => datosListos.then(() => conNombres(nombres)).then(() => traer(nombres, true));
 export const pixelado = n => { const a = animacion('x:' + clave(n)); return a ? `<img class="px" src="${a}" alt="" draggable="false">` : ''; };
 export function estiloPokemon(pixelado) { pixel = pixelado; return traer([...partida, ...inicio]); }
 // Cada paquete trae 8 animaciones. Mientras llega, la carta enseña el símbolo de su tipo.
@@ -68,21 +77,20 @@ export async function pokemonQuietos(si) { quietos = si; if (si) await Promise.a
 // Edición y número tal como salen en las listas de mazo («TWM 17»). Vacío si el historial no lo dice.
 export const edicion = c => { const [s, n] = codigoDe(c) ?? []; return s ? `${CODIGOS[s]?.siglas ?? s.toUpperCase()} ${n}` : ''; };
 const exacta = c => { const [s, n] = codigoDe(c) ?? []; return CODIGOS[s]?.cartas[n]; };
-const clave = x => { const n = soloNombre(x ?? ''); return ANIM[n] ?? ANIM[n.replace(/ ex$/, '')] ?? ANIM[n.split(' ')[0]] ?? null; };
-export const esEnergia = n => /^Energía /.test(n);
+const clave = x => { const n = enEspanol(x ?? ''); return ANIM[n] ?? ANIM[n.replace(/ ex$/, '')] ?? ANIM[n.split(' ')[0]] ?? null; };
 export function datos(carta) {
-  const n = soloNombre(carta), c = CARTAS[n] ?? [], x = exacta(carta) ?? vistas[carta];
-  if (esEnergia(n)) { const t = Object.keys(TIPO).find(k => n.includes(k)); return { clase: t ? TIPO[t] : 'incolora', grupo: 'energia' }; }
+  const n = enEspanol(carta), c = CARTAS[n] ?? [], x = exacta(carta) ?? vistas[carta];
+  if (esEnergia(carta)) { const t = Object.keys(TIPO).find(k => n.includes(k)) ?? DE_ENERGIA.find(([r]) => r.test(plano(n)))?.[1]; return { clase: t ? TIPO[t] : 'incolora', grupo: 'energia' }; }
   if (['Objeto', 'Partidario', 'Estadio', 'Herramienta'].includes(c[0])) return { clase: c[0].toLowerCase(), grupo: c[0] };
   const tipo = x?.[0] ?? c[0] ?? null;
   return { tipo, ps: x?.[1] ?? c[1] ?? null, clase: tipo ? TIPO[tipo] : 'nada', grupo: CARTAS[n] || ANIM[n] ? 'pokemon' : 'otra' };
 }
 // PS que le quedan: los de la carta, más lo que suman las cartas unidas, menos el daño. Efectos comprobados en TCGdex.
 // Si hay algo que los cambia y no se puede saber cuánto, no se dice nada.
-const SUMAN = { 'Capa de Héroes': () => 100, 'Pesa Recia de Cintia': x => (/ de Cintia$/.test(soloNombre(x.nombre)) ? 70 : 0), 'Energía Planta Creciente': (x, d) => (d.clase === 'planta' ? 20 : 0) };
+const SUMAN = { 'Capa de Héroes': () => 100, 'Pesa Recia de Cintia': x => (/ de Cintia$/.test(enEspanol(x.nombre)) ? 70 : 0), 'Energía Planta Creciente': (x, d) => (d.clase === 'planta' ? 20 : 0) };
 const CAMBIAN = new Set(['Amuleto de Bravura', 'Botas Pesadas', 'Capa de Dureza', 'Capa Suntuosa', 'Energía Fuego Calor', 'Escudo Oxidado', 'Faldón Furia Luchadora', 'Gran Amuleto', 'Insignia de Héroes', 'Insignia del Recorrido Insular', 'Pesas Culturismo', 'Protectores Acolchados', 'Tanque de Energía Potenciadora del Pasado']);
 export function quedan(x, estadio) {
-  const d = datos(x.nombre), l = x.unidas.map(soloNombre), e = estadio && soloNombre(estadio), sube = x.pila.length > 1;
+  const d = datos(x.nombre), l = x.unidas.map(enEspanol), e = estadio && enEspanol(estadio), sube = x.pila.length > 1;
   if (!d.ps || l.some(c => CAMBIAN.has(c)) || (e === 'Montaña Gravedad' && sube) || (e === 'Centro de Entrenamiento' && sube) || (e === 'Estadio Animado' && !sube)) return null;
   return Math.max(0, d.ps + l.reduce((a, c) => a + (SUMAN[c]?.(x, d) ?? 0), 0) - x.dano);
 }
@@ -99,24 +107,26 @@ const dibujo = n => {
 };
 // Para el inicio: dibujos sueltos de Pokémon, sin tocar la partida abierta
 export const figura = dibujo;
-export const traerFiguras = nombres => { inicio = [...new Set([...inicio, ...nombres])]; return datosListos.then(() => traer(nombres)); };
+export const traerFiguras = nombres => { inicio = [...new Set([...inicio, ...nombres])]; return datosListos.then(() => conNombres(nombres)).then(() => traer(nombres)); };
 export const orbe = c => { const d = datos(c); return `<i class="orbe t-${d.clase}" title="${h(c)}">${icono(d.clase)}</i>`; };
 
 // Lo que va en el hueco del dibujo: el Pokémon, la ilustración de la carta, la bola de energía o un icono
-export const ilustracion = n => fotos.get(soloNombre(n)) ?? null;
+export const ilustracion = n => fotos.get(enEspanol(n)) ?? null;
 const retrato = (n, d) => { const f = ilustracion(n);
   return d.grupo === 'pokemon' ? `<span class="arte">${dibujo(n)}</span>` : f ? `<span class="foto" style="background-image:url(${f})"></span>`
     : d.grupo === 'energia' ? `<span class="arte bola">${orbe(n)}</span>` : `<span class="arte sello">${icono(d.grupo)}</span>`; };
+// La carta real entera, si está activada y ha llegado
+const entera = (r, alta) => `<span class="entera" style="background-image:${alta ? `url(${r}/high.webp),` : ''}url(${r}/low.webp)"></span>`;
 const RANGO = { Objeto: 'Objeto', Partidario: 'Partidario', Estadio: 'Estadio', Herramienta: 'Herramienta', energia: 'Energía', pokemon: 'Pokémon', otra: 'Carta' };
 
 // Carta pequeña: mano, descartes y cartas que vuelan. Sin nombre = boca abajo.
 export function mini(n) {
   if (!n) return '<span class="mini reverso" aria-hidden="true"></span>';
-  const d = datos(n);
-  return `<span class="mini t-${d.clase} g-${d.grupo.toLowerCase()}" data-c="${String(n).replace(/"/g, '&quot;')}" title="${h(n)}${edicion(n) && ` (${edicion(n)})`}">${retrato(n, d)}<span class="nom"><span>${h(silabas(soloNombre(d.grupo === 'energia' ? n.replace(/^Energía /, '') : n)))}</span></span></span>`;
+  const d = datos(n), r = real(n);
+  return `<span class="mini${r ? ' real' : ''} t-${d.clase} g-${d.grupo.toLowerCase()}" data-c="${String(n).replace(/"/g, '&quot;')}" title="${h(n)}${edicion(n) && ` (${edicion(n)})`}">${r ? entera(r) : retrato(n, d)}<span class="nom"><span>${h(silabas(soloNombre(d.grupo === 'energia' ? n.replace(/^(Energía|Énergie|Energia(?: base)?) |^Basis-|[ -]Energ(y|ie)$/g, '') : n)))}</span></span></span>`;
 }
 export function grande(n) {
-  const d = datos(n);
+  const d = datos(n), r = real(n); if (r) return `<span class="grande real" role="img" aria-label="${h(n)}">${entera(r, true)}</span>`;
   return `<span class="grande t-${d.clase} g-${d.grupo.toLowerCase()}"><span class="pie">${tx(RANGO[d.grupo] ?? 'Carta')}</span><span class="nom">${h(n)}</span>${retrato(n, d)}</span>`;
 }
 
@@ -130,9 +140,9 @@ export function crearPokemon(uid) {
 }
 const poner = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 export function actualizarPokemon(b, x, { toca, dudoso, estadio }) {
-  const d = datos(x.nombre), ps = quedan(x, estadio), [nom, pie, arte, bajo, dano] = b.children;
-  b.className = `carta t-${d.clase}${toca ? ' toca' : ''}${dudoso ? ' dudosa' : ''}${x.unidas.length > 1 ? ' llena' : ''}`;
-  poner(nom, `<span style="--pl:${largo(soloNombre(x.nombre))}">${h(silabas(soloNombre(x.nombre)))}</span>`); poner(pie, ps === null ? '' : tx('{0} PS', `<b>${ps}</b>`)); poner(arte, dibujo(x.nombre));
+  const d = datos(x.nombre), ps = quedan(x, estadio), r = real(x.nombre), [nom, pie, arte, bajo, dano] = b.children;
+  b.className = `carta${r ? ' real' : ''} t-${d.clase}${toca ? ' toca' : ''}${dudoso ? ' dudosa' : ''}${x.unidas.length > 1 ? ' llena' : ''}`;
+  poner(nom, `<span style="--pl:${largo(soloNombre(x.nombre))}">${h(silabas(soloNombre(x.nombre)))}</span>`); poner(pie, ps === null ? '' : tx('{0} PS', `<b>${ps}</b>`)); poner(arte, r ? entera(r) : dibujo(x.nombre));
   poner(bajo, x.unidas.filter(esEnergia).map(orbe).join('') + x.unidas.filter(c => !esEnergia(c)).map(c => `<em title="${h(c)}">${ilustracion(c) ? `<i class="foto" style="background-image:url(${ilustracion(c)})"></i>` : icono('Herramienta')}<span>${h(c)}</span></em>`).join(''));
   poner(dano, x.dano ? String(x.dano) : '');
   b.setAttribute('aria-label', [soloNombre(x.nombre), d.tipo && tx('tipo {0}', tx(d.tipo)), x.dano && tx('{0} de daño', x.dano), ps !== null && tx('{0} PS', ps), x.unidas.length && tx('lleva {0}', x.unidas.map(soloNombre).join(', ')), dudoso && tx('Dudoso')].filter(Boolean).join(', '));

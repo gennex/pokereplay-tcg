@@ -7,6 +7,7 @@ import { crearAnimador } from './animar.js';
 import { lente } from './cristal.js';
 import { separar, abrirArchivo, nombreDe, descargar, hacerCopia, leerCopia } from './archivos.js';
 import { tx, ponerIdioma, elegir, idioma } from './idiomas.js';
+import { hayReales, ponerReales, alLlegar, real } from './reales.js';
 import { DE_FABRICA, leerOpciones, limpiar, recordar, crearPanel } from './opciones.js';
 import { calcularBalance, pintarBalance } from './balance.js';
 import { prepararApp } from './app.js';
@@ -148,12 +149,12 @@ const siguiente = () => { if (R) { parar(); avanzar(); } };
 const irTurno = t => ir(t ? jugadas.findIndex(g => P.eventos[g[0]].tipo === 'turno' && P.eventos[g[0]].turno === t) : 0);
 
 const contar = l => { const m = new Map(); l.forEach(c => m.set(c, (m.get(c) || 0) + 1)); return `<div class="lista">${[...m].map(([c, k]) => `<div>${mini(c)}<span>${h(c)}${edicion(c) && ` <small>${edicion(c)}</small>`}</span>${k > 1 ? `<b>×${k}</b>` : ''}</div>`).join('')}</div>`; };
-function hoja(titulo, html) { parar(); $('fichaT').textContent = titulo; $('fichaC').innerHTML = html; $('ficha').showModal(); }
+function hoja(titulo, html) { parar(); $('fichaT').textContent = titulo; $('fichaC').innerHTML = html; $('ficha').showModal(); $('ficha').scrollTop = $('fichaC').scrollTop = 0; }
 const actual = () => R.pasos[jugadas[i][jugadas[i].length - 1]];
 function fichaPokemon(uid) {
   const x = Object.values(actual().estado.jugadores).flatMap(p => [p.activo, ...p.banca]).find(p => p?.uid === uid); if (!x) return;
   const { tipo, ps } = datos(x.nombre);
-  hoja(soloNombre(x.nombre), `<p>${edicion(x.nombre) && `${tx('Carta: {0}.', edicion(x.nombre))} `}${tipo ? tx('Tipo: {0}.', tx(tipo)) : tx('Hay versiones de varios tipos y la partida no aclara cuál es.')} ${ps ? `${tx('{0} PS', ps)}. ` : ''}${x.dano ? tx('Lleva {0} de daño.', x.dano) : tx('Sin daño.')}${quedan(x, actual().estado.estadio?.carta) === null ? '' : ` ${tx('Le quedan {0} PS.', quedan(x, actual().estado.estadio?.carta))}`}</p>`
+  hoja(soloNombre(x.nombre), `${real(x.nombre) ? `<div class="unaCarta">${grande(x.nombre)}</div>` : ''}<p>${edicion(x.nombre) && `${tx('Carta: {0}.', edicion(x.nombre))} `}${tipo ? tx('Tipo: {0}.', tx(tipo)) : tx('Hay versiones de varios tipos y la partida no aclara cuál es.')} ${ps ? `${tx('{0} PS', ps)}. ` : ''}${x.dano ? tx('Lleva {0} de daño.', x.dano) : tx('Sin daño.')}${quedan(x, actual().estado.estadio?.carta) === null ? '' : ` ${tx('Le quedan {0} PS.', quedan(x, actual().estado.estadio?.carta))}`}</p>`
     + (actual().enDuda.includes(uid) ? `<p>${tx('Dudoso: el texto no distingue entre varios Pokémon iguales. Se muestra lo más probable.')}</p>` : '')
     + (x.unidas.length ? `<h3>${tx('Cartas unidas')}</h3>${contar(x.unidas)}` : '') + (x.pila.length > 1 ? `<h3>${tx('Evolucionó desde')}</h3>${contar(x.pila.slice(0, -1))}` : ''));
 }
@@ -170,9 +171,9 @@ new ResizeObserver(() => { if (nombres2) titular(...nombres2); }).observe($('tit
 // --- Carga de una partida --------------------------------------------------------------------------
 function cargar(t, en = 0) {
   const p = leer(t);
-  if (p.jugadores.length !== 2) { $('msg').textContent = t.trim() ? tx('No reconozco este texto como un historial en español de Pokémon TCG Live.') : tx('Pega primero un historial.'); return false; }
+  if (p.jugadores.length !== 2) { $('msg').textContent = t.trim() ? tx('No reconozco este texto como un historial de Pokémon TCG Live.') : tx('Pega primero un historial.'); return false; }
   parar(); animador.cancelar(); P = p; R = calcular(p); fuente = t; id = claveDe(t); notas = new Map(); jugadas = agrupar(p.eventos);
-  prepararCartas(p.eventos).then(() => { if (P !== p) return; if (!document.body.dataset.anima) pintarJugada(); if (enInicio()) pintarInicio(); }); $('msg').textContent = '';
+  prepararCartas(p.eventos, p.lengua).then(() => { if (P !== p) return; if (!document.body.dataset.anima) pintarJugada(); if (enInicio()) pintarInicio(); }); $('msg').textContent = '';
   const [rival, yo] = orden(); titular(yo, rival); montar();
   const cuantos = (t, tipo, uno, varios) => { const n = p.eventos.filter(e => e.turno === t && e.tipo === tipo).reduce((a, e) => a + (tipo === 'premio' ? e.n : 1), 0); return n ? [cuantas(n, uno, varios)] : []; };
   const balance = t => { const b = [...cuantos(t, 'ko', '{0} KO', '{0} KO'), ...cuantos(t, 'premio', '{0} premio', '{0} premios')]; return b.length ? `<small>${b.join(', ')}</small>` : ''; };
@@ -266,6 +267,7 @@ const panel = crearPanel($('opF'), (o, cual) => { aplicar(o, cual); recordar(o);
 const ponerTexto = si => { document.body.classList.toggle('sinTexto', !si); $('verTexto').setAttribute('aria-pressed', String(si)); };
 // Con una animación a medias, se espera a que acabe
 const repintar = () => { if (document.body.dataset.anima) setTimeout(repintar, 150); else pintarJugada(); };
+$('opReales').hidden = !hayReales; alLlegar(() => { if (R) repintar(); });
 function aplicar(o, cual = '') {                         // cual: la que se acaba de tocar; vacío al abrir la página
   const antes = opc; opc = o; panel.enseñar(o); const R0 = document.documentElement;
   R0.dataset.tema = o.tema; document.body.classList.toggle('sinDudas', !o.dudas); document.body.classList.toggle('cartasG', o.cartas === 'grande');
@@ -274,6 +276,7 @@ function aplicar(o, cual = '') {                         // cual: la que se acab
   if (!cual || antes.vel !== o.vel) $('vel').value = o.vel;
   if (cual ? antes.cartas !== o.cartas : o.cartas === 'grande') ponerTexto(o.cartas !== 'grande' && innerWidth >= 1100);
   if (!cual || antes.mueve !== o.mueve || antes.dibujo !== o.dibujo) Promise.all([pokemonQuietos(!o.mueve), estiloPokemon(o.dibujo === 'pixel')]).then(() => { if (R) repintar(); listar(); if (enInicio()) pintarInicio(); });
+  if (cual ? antes.reales !== o.reales : o.reales) ponerReales(o.reales);
   for (const e of ['duelo', 'escena']) $(e).classList.toggle('quieta', sinAnimar());
   if (cual && otro) listar();
   if (R && (antes.nombre !== o.nombre || otro)) cargar(fuente, i);
@@ -344,7 +347,7 @@ async function sacar(claves) {
 // Uno o varios textos, cada uno con una o más partidas. Una sola se abre; con varias se enseña la lista.
 async function importar(textos) {
   const trozos = textos.flatMap(separar), buenas = trozos.filter(t => leer(t).jugadores.length === 2);
-  if (!buenas.length) { cargar(''); $('msg').textContent = trozos.length ? tx('No reconozco este texto como un historial en español de Pokémon TCG Live.') : tx('Pega primero un historial o elige un archivo.'); $('iniMsg').textContent = $('msg').textContent; return; }
+  if (!buenas.length) { cargar(''); $('msg').textContent = trozos.length ? tx('No reconozco este texto como un historial de Pokémon TCG Live.') : tx('Pega primero un historial o elige un archivo.'); $('iniMsg').textContent = $('msg').textContent; return; }
   $('msg').textContent = $('iniMsg').textContent = ''; const b = [$('cargar'), $('elegir'), $('iniCargar'), $('iniElegir')]; b.forEach(x => { x.disabled = true; });
   let nuevas = 0, error = ''; const vistas = new Set();
   try {

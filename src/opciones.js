@@ -1,6 +1,6 @@
 // OPCIONES: preferencias de quien usa la página. Aquí solo se guardan y se enseñan en el panel;
 // el visor decide qué hacer con cada una.
-export const DE_FABRICA = { vel: '1', anim: 'completas', pausa: 'nunca', tema: 'sistema', cartas: 'normal', dibujo: '3d', mueve: true, dudas: true, nombre: '', idioma: 'auto' };
+export const DE_FABRICA = { vel: '1', anim: 'completas', pausa: 'nunca', tema: 'sistema', cartas: 'normal', dibujo: '3d', mueve: true, dudas: true, reales: false, nombre: '', idioma: 'auto' };
 const VALE = { vel: ['0.5', '1', '2', '4'], anim: ['completas', 'rapidas', 'no'], pausa: ['nunca', 'turno', 'ko', 'nota'], tema: ['sistema', 'claro', 'oscuro'], cartas: ['normal', 'grande'], dibujo: ['3d', 'pixel'], idioma: ['auto', 'es', 'en', 'ja', 'de'] };
 const SITIO = 'simulador:opciones';
 
@@ -8,7 +8,7 @@ const SITIO = 'simulador:opciones';
 export function limpiar(o) {
   const r = { ...DE_FABRICA };
   for (const k in VALE) if (VALE[k].includes(o?.[k])) r[k] = o[k];
-  for (const k of ['mueve', 'dudas']) if (typeof o?.[k] === 'boolean') r[k] = o[k];
+  for (const k of ['mueve', 'dudas', 'reales']) if (typeof o?.[k] === 'boolean') r[k] = o[k];
   if (typeof o?.nombre === 'string') r.nombre = o.nombre.trim().slice(0, 40);
   return r;
 }

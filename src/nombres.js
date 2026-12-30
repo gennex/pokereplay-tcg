@@ -9,3 +9,12 @@ export const soloNombre = c => String(c).replace(DETRAS, '');
 export const codigoDe = c => { const m = String(c).split('|')[1]?.match(/^([a-z0-9-]+)_([a-z0-9]+)/i); return m ? [m[1], m[2]] : null; };
 // La misma carta. Si una de las dos no lleva código, basta con el nombre.
 export const igual = (a, b) => a === b || (a != null && b != null && (!a.includes('|') || !b.includes('|')) && soloNombre(a) === soloNombre(b));
+
+// --- Otros idiomas: la web guarda sus datos por el nombre español. datos/nombres.json traduce los demás ---
+export const plano = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+let TABLA = null;
+export const ponerNombres = t => { TABLA = t; };
+export const hayNombres = () => !!TABLA;
+export const enEspanol = c => { const n = soloNombre(c); return TABLA?.[plano(n)] ?? TABLA?.[plano(n.replace(/ \([^)]*\)$/, ''))] ?? n; };   // «Befehl vom Boss (G-Cis)» se busca también sin el paréntesis
+// Una Energía, en cualquiera de los idiomas del juego. «Energie-Umschalter» o «Energy Switch» no lo son.
+export const esEnergia = c => { const n = soloNombre(c); return /^(Energía|Énergie|Energia|Neoenergia|Néo-Énergie) |[ -]Energ(y|ie)$|^[A-ZÄÖÜ][a-zäöüß]+energie$/.test(n) && !/: |^Scaccia/.test(n); };
