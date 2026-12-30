@@ -81,6 +81,8 @@ export function crearAlmacen(alCambiar, alOpciones = () => {}) {
   A.anotar = (id, linea, nota, resumen, texto) => encolar(async () => { await asegurar(id, { ...resumen, notas: { [linea]: nota } }, texto) ; await fondo.nota(id, linea, nota); });
   // El resultado se calculó con una versión anterior del lector: se corrige al abrir la partida
   A.corregir = (id, r) => encolar(() => (A.partidas.has(id) ? fondo.resumen(id, r) : null)).catch(() => {});
+  // Nombres de mazo puestos a mano: [el mío, el del rival]; vacío = el automático
+  A.mazos = (id, m) => encolar(() => (A.partidas.has(id) ? fondo.resumen(id, { mazos: m }) : null));
   A.opciones = o => encolar(() => fondo.opciones({ ...o })).catch(() => {});
   // Recupera una partida de una copia. Las notas que ya había no se tocan.
   A.reponer = (id, resumen, texto) => encolar(async () => {

@@ -10,6 +10,7 @@ import { tx, ponerIdioma, elegir, idioma } from './idiomas.js';
 import { DE_FABRICA, leerOpciones, limpiar, recordar, crearPanel } from './opciones.js';
 import { calcularBalance, pintarBalance } from './balance.js';
 import { prepararApp } from './app.js';
+import { POCAS, mazosDe, distintos, reunirNotas, reunirDuelos } from './repaso.js';
 import { claveDe, crearAlmacen, notasDe } from './almacen.js';
 
 const $ = i => document.getElementById(i);
@@ -242,18 +243,20 @@ const LUGAR = { conectando: 'Buscando tus partidas guardadas…', cuenta: 'Se gu
 let quitar = null;                                       // partida pendiente de confirmar que se elimina
 const dia = f => f.toLocaleDateString(idioma(), { day: 'numeric', month: 'long' });
 // Los dos Pokémon de una partida, en pequeño: el tuyo, un guion y el del rival
-const pareja = (p, dibujar = figura) => { const uno = x => (x ? `<i class="t-${datos(x).clase}">${dibujar(x)}</i>` : ''), [a, b] = p.pokemon ?? []; return a || b ? `<span class="pareja" aria-hidden="true">${uno(a)}${a && b ? '<span>-</span>' : ''}${uno(b)}</span>` : ''; };
+// Si el mazo se ha corregido con el nombre de un Pokémon, sale ese; si no, el que más daño hizo
+const caras = p => mazosDe(p).map((m, n) => (datos(m).grupo === 'pokemon' ? m : p.pokemon?.[n] ?? ''));
+const pareja = (p, dibujar = figura) => { const uno = x => (x ? `<i class="t-${datos(x).clase}">${dibujar(x)}</i>` : ''), [a, b] = caras(p); return a || b ? `<span class="pareja" aria-hidden="true">${uno(a)}${a && b ? '<span>-</span>' : ''}${uno(b)}</span>` : ''; };
 // Al eliminar se dice cuál es: el rival y el día en que se añadió (el historial no trae fecha)
 const preguntaQuitar = (p, n, f) => [isNaN(f) ? tx('¿Eliminar la partida contra {0}?', `<strong>${h(p.rival)}</strong>`) : tx('¿Eliminar la partida contra {0}, añadida el {1}?', `<strong>${h(p.rival)}</strong>`, dia(f)), n ? cuantas(n, 'También se elimina su nota.', 'También se eliminan sus {0} notas.') : '', tx('No se puede deshacer.')].filter(Boolean).join(' ');
 let figurasLista = '';
 function listar() {
   $('lugar').textContent = tx(LUGAR[almacen.lugar]);
   const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada)));
-  $('ejemplos').hidden = l.length > 0; $('todas').hidden = l.length < 2; $('iniLista').hidden = !l.length;
+  $('ejemplos').hidden = l.length > 0; $('todas').hidden = l.length < 2; $('iniLista').hidden = $('iniRepaso').hidden = $('bibRepaso').hidden = !l.length; if ($('repaso').open) pintarRepaso();
   $('lista').innerHTML = l.map(([k, p]) => { const n = notasDe(p).length, f = new Date(p.creada), r = p.gana === true ? [tx('Ganada'), 'bien'] : p.gana === false ? [tx('Perdida'), 'mal'] : [tx('Sin final'), ''];
     return `<li class="${k === id ? 'esta' : ''}">${k === quitar ? `${pareja(p)}<span>${preguntaQuitar(p, n, f)}</span><button data-si="${h(k)}">${tx('Eliminar')}</button><button data-no>${tx('No')}</button>`
-      : `<button class="abre" data-abre="${h(k)}">${pareja(p)}<strong>${tx('Contra {0}', h(p.rival))}${k === id ? ` <em>(${tx('abierta')})</em>` : ''}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${p.pokemon?.[1] ? `, ${tx('{0} contra {1}', h(p.pokemon[0] || p.yo), h(p.pokemon[1]))}` : ''}</small><small>${isNaN(f) ? '' : tx('Añadida el {0}', dia(f))}${n ? `, ${cuantas(n, '{0} nota', '{0} notas')}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="${tx('Exportar en .txt la partida contra {0}', h(p.rival))}">${tx('Exportar .txt')}</button><button class="quita" data-quita="${h(k)}" aria-label="${tx('Eliminar partida contra {0}', h(p.rival))}">${tx('Eliminar')}</button>`}</li>`; }).join('');
-  const nombres = l.flatMap(x => x[1].pokemon ?? []).filter(Boolean), marca = nombres.join();
+      : `<button class="abre" data-abre="${h(k)}">${pareja(p)}<strong>${tx('Contra {0}', h(p.rival))}${k === id ? ` <em>(${tx('abierta')})</em>` : ''}</strong><small><b class="${r[1]}">${r[0]}</b> ${h(p.premios?.join('-') ?? '')}${mazosDe(p)[1] ? `, ${tx('{0} contra {1}', h(mazosDe(p)[0] || p.yo), h(mazosDe(p)[1]))}` : ''}</small><small>${isNaN(f) ? '' : tx('Añadida el {0}', dia(f))}${n ? `, ${cuantas(n, '{0} nota', '{0} notas')}` : ''}</small></button><button class="saca" data-saca="${h(k)}" aria-label="${tx('Exportar en .txt la partida contra {0}', h(p.rival))}">${tx('Exportar .txt')}</button><button class="saca" data-mazos="${h(k)}" aria-label="${tx('Corregir los mazos de la partida contra {0}', h(p.rival))}">${tx('Mazos')}</button><button class="quita" data-quita="${h(k)}" aria-label="${tx('Eliminar partida contra {0}', h(p.rival))}">${tx('Eliminar')}</button>`}</li>`; }).join('');
+  const nombres = l.flatMap(x => caras(x[1])).filter(Boolean), marca = nombres.join();
   if ($('biblioteca').open && marca !== figurasLista) { figurasLista = marca; traerFiguras(nombres).then(listar); }
 }
 // --- Opciones ------------------------------------------------------------------------------------
@@ -287,6 +290,7 @@ $('nueva').onclick = () => { $('biblioteca').close(); $('abrir').showModal(); };
 $('lista').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d) return; $('msgBib').textContent = '';
   if (d.abre) { if (await abrirGuardada(d.abre)) { $('biblioteca').close(); verInicio(false); } }
   else if (d.saca) sacar([d.saca]);
+  else if (d.mazos) abrirMazos(d.mazos);
   else if (d.si) { quitar = null; await almacen.borrar(d.si).catch(() => { $('msgBib').textContent = tx('No se ha podido eliminar. Inténtalo de nuevo.'); }); listar(); }
   else { quitar = d.quita ?? null; listar(); } };
 document.querySelector('.clases').onchange = ayudaClase; $('anotar').onclick = () => abrirNota(); $('notaVista').onclick = () => abrirNota(); $('marcarError').onclick = () => abrirNota('error'); $('notaNo').onclick = () => guardarNota('');
@@ -322,7 +326,7 @@ $('copiaF').onchange = async e => {
   try {
     for (const c of l) {
       if (!cargar(c.texto)) { malas++; continue; }
-      const r = resumir(); if (await almacen.reponer(id, { ...r, creada: c.creada || r.creada, notas: c.notas }, c.texto)) nuevas++;
+      const r = resumir(); if (await almacen.reponer(id, { ...r, creada: c.creada || r.creada, notas: c.notas, ...(c.mazos ? { mazos: c.mazos } : {}) }, c.texto)) nuevas++;
     }
     const ya = l.length - malas - nuevas;
     decirOp([nuevas || !ya ? cuantas(nuevas, '{0} partida recuperada.', '{0} partidas recuperadas.') : '', ya ? cuantas(ya, '{0} ya estaba guardada.', '{0} ya estaban guardadas.') : '', malas ? cuantas(malas, '{0} no se reconoce.', '{0} no se reconocen.') : ''].filter(Boolean).join(' '), true);
@@ -367,7 +371,7 @@ function pintarInicio() { escena(); reciente(); tarjetas(); errores(); }
 let figurasReciente = '';
 function reciente() {
   const u = ultima(); $('reciente').hidden = !u; $('portada').classList.toggle('conPartidas', !!u); if (!u) return;
-  const p = u[1], r = p.gana === true ? tx('Ganada') : p.gana === false ? tx('Perdida') : tx('Sin final'), n = (p.pokemon ?? []).filter(Boolean);
+  const p = u[1], r = p.gana === true ? tx('Ganada') : p.gana === false ? tx('Perdida') : tx('Sin final'), n = caras(p).filter(Boolean);
   cambiar($('recAbre'), `${pareja(p, x => pixelado(x) || figura(x))}<span><small class="ult">${tx('Última partida')}</small><strong style="--tl:${ancho(tx('Contra {0}', p.rival)).toFixed(2)}">${tx('Contra {0}', h(p.rival))}</strong><small>${r} ${h(p.premios?.join('-') ?? '')}</small></span>`);
   if (n.join() !== figurasReciente && $('reciente').offsetHeight) { figurasReciente = n.join(); traerPixelados(n).then(() => { if (enInicio()) reciente(); }); }
 }
@@ -419,11 +423,11 @@ const vigia = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting))
 function tarjetas() {
   const l = [...almacen.partidas].sort((a, b) => String(b[1].creada).localeCompare(String(a[1].creada))).slice(0, 6), hay = l.length > 0;
   $('sinPartidas').hidden = hay; $('tuyas').classList.toggle('pocas', l.length < 3);
-  const una = ([k, p]) => { const f = new Date(p.creada), n = notasDe(p).length, [a, b] = p.pokemon ?? [], clase = x => (x ? datos(x).clase : 'nada');
+  const una = ([k, p]) => { const f = new Date(p.creada), n = notasDe(p).length, [a, b] = caras(p), clase = x => (x ? datos(x).clase : 'nada');
     const r = p.gana === true ? tx('Ganada') : p.gana === false ? tx('Perdida') : tx('Sin final');
     return `<button ${p.ej ? `data-ej="${p.ej}"` : `data-abre="${h(k)}"`} style="--pa:var(--${clase(a)});--pb:var(--${clase(b)})"><span class="duelo" aria-hidden="true"><span class="arte">${a ? figura(a) : ''}</span><span class="arte">${b ? figura(b) : ''}</span></span><span class="dato"><strong>${tx('Contra {0}', h(p.rival))}</strong><b>${r} ${h(p.premios?.join('-') ?? '')}</b><small>${[isNaN(f) ? '' : dia(f), n ? cuantas(n, '{0} nota', '{0} notas') : ''].filter(Boolean).join(' · ')}</small></span></button>`; };
   const todas = hay ? l : EJEMPLOS.map(p => ['', p]); $('tarjetas').innerHTML = todas.map(una).join('');
-  const nombres = todas.flatMap(x => x[1].pokemon ?? []).filter(Boolean), marca = nombres.join();
+  const nombres = todas.flatMap(x => caras(x[1])).filter(Boolean), marca = nombres.join();
   if (fichasVistas && marca !== vistasInicio) { vistasInicio = marca; traerFiguras(nombres).then(() => { if (enInicio()) tarjetas(); }); }
 }
 $('tarjetas').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.ej ? await ejemplo(+d.ej, 0) : await abrirGuardada(d.abre)) verInicio(false); };
@@ -450,7 +454,74 @@ async function copiar(t) {
   const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const bien = document.execCommand('copy'); a.remove(); return bien;
 }
 $('informe').onclick = async () => { const bien = await informe(true).then(copiar).catch(() => false); $('msgInf').textContent = bien ? tx('Informe copiado. Pégalo en el chat.') : tx('No se ha podido copiar. Inténtalo de nuevo.'); };
-$('listaErrores').onclick = async e => { const d = e.target.closest('button')?.dataset; if (!d || !(await abrirGuardada(d.k))) return; const k = jugadas.findIndex(g => g.some(q => P.eventos[q].linea === +d.l)); verInicio(false); if (k >= 0) ir(k); };
+// Abre una partida guardada en la jugada de una línea del historial
+async function abrirEn(clave, linea) { if (!(await abrirGuardada(clave))) return false; const k = jugadas.findIndex(g => g.some(q => P.eventos[q].linea === linea)); verInicio(false); if (k >= 0) ir(k); return true; }
+$('listaErrores').onclick = e => { const d = e.target.closest('button')?.dataset; if (d) abrirEn(d.k, +d.l); };
+
+// --- Repaso de todas las partidas ------------------------------------------------------------------
+const TIPOS = [['', 'Todas'], ['fallo', 'Fallos'], ['duda', 'Dudas'], ['acierto', 'Aciertos']];
+const filtro = { vista: 'notas', clase: '', mio: '', rival: '' }, abiertos = new Set();
+const turnosDe = new Map();                               // partida -> turno de cada línea; sale del historial guardado
+async function buscarTurnos(claves) {
+  const faltan = [...new Set(claves)].filter(k => !turnosDe.has(k)); if (!faltan.length) return false;
+  for (const k of faltan) { const t = await almacen.texto(k).catch(() => null); turnosDe.set(k, new Map(t ? leer(t).eventos.map(e => [e.linea, e.turno]) : [])); }
+  return true;
+}
+const resultado = p => `${p.gana === true ? tx('Ganada') : p.gana === false ? tx('Perdida') : tx('Sin final')} ${h(p.premios?.join('-') ?? '')}`;
+const fechaDe = p => { const f = new Date(p.creada); return isNaN(f) ? '' : dia(f); };
+let figurasRepaso = '';
+function pintarRepaso() {
+  const l = almacen.partidas, notasV = filtro.vista === 'notas', todos = [...l.values()].map(mazosDe);
+  $('repNotas').setAttribute('aria-pressed', String(notasV)); $('repDuelos').setAttribute('aria-pressed', String(!notasV));
+  for (const [i, cual, n] of [['repMio', 'mio', 0], ['repRival', 'rival', 1]]) {
+    const op = distintos(todos.map(m => m[n])); if (filtro[cual] && !op.includes(filtro[cual])) filtro[cual] = '';
+    cambiar($(i), `<option value="">${tx('Todos')}</option>${op.map(x => `<option value="${h(x)}">${h(x)}</option>`).join('')}`); $(i).value = filtro[cual];
+  }
+  $('repTipos').hidden = $('repRivalL').hidden = !notasV;
+  if (notasV) {
+    const { cuenta, lista } = reunirNotas(l, filtro);
+    cambiar($('repTipos'), TIPOS.map(([c, t]) => `<button data-c="${c}" class="${c ? `n-${c}` : ''}" aria-pressed="${filtro.clase === c}">${tx(t)} (${cuenta[c]})</button>`).join(''));
+    cambiar($('repC'), lista.length ? `<ul>${lista.map(({ k, p, n, clase }) => { const t = turnosDe.get(k)?.get(n.linea), v = h(mazosDe(p)[1] || p.rival);
+      return `<li><button class="irNota n-${clase}" data-k="${h(k)}" data-l="${n.linea}">${pareja(p)}<span><b class="et">${tx(CLASE[clase])}</b><strong>${h(n.texto)}</strong>${n.jugada ? `<small>${h(n.jugada)}</small>` : ''}<small>${[t > 0 ? tx('Contra {0}, turno {1}', v, t) : tx('Contra {0}', v), fechaDe(p)].filter(Boolean).join(' · ')}</small></span></button></li>`; }).join('')}</ul>`
+      : `<p>${cuenta[''] || filtro.mio || filtro.rival ? tx('No hay notas con estos filtros.') : tx('Aún no has escrito ninguna nota. Abre una partida, ve a una jugada y pulsa el lápiz.')}</p>`);
+    buscarTurnos(lista.map(x => x.k)).then(si => { if (si && $('repaso').open) pintarRepaso(); });
+  } else {
+    const { filas, total } = reunirDuelos(l, filtro), claras = filas.filter(f => !f.pocas).length;
+    cambiar($('repC'), (claras ? '' : `<p class="ojo"><b>${tx('Todavía no se pueden sacar conclusiones.')}</b> ${tx('Hay menos de {0} partidas contra cada mazo.', POCAS)}</p>`)
+      + `<p class="colR">${tx('Victorias - derrotas')}</p>` + filas.map(f => { const cual = f.mazo || tx('Mazo sin identificar');
+        return `<details data-m="${h(f.mazo)}"${abiertos.has(f.mazo) ? ' open' : ''}><summary>${pareja({ pokemon: ['', caras(f.partidas[0][1])[1]] })}<span><strong>${h(cual)}</strong><small>${cuantas(f.partidas.length, '{0} partida', '{0} partidas')}${f.sinFinal ? `, ${tx('{0} sin final', f.sinFinal)}` : ''}${f.pocas ? ` · <b class="faltan">${tx('Pocas partidas')}</b>` : ''}</small></span><b class="marca2" aria-label="${cuantas(f.ganadas, '{0} victoria', '{0} victorias')}, ${cuantas(f.perdidas, '{0} derrota', '{0} derrotas')}">${f.ganadas} - ${f.perdidas}</b></summary>
+<ul>${f.partidas.map(([k, p]) => `<li><span><strong>${tx('Contra {0}', h(p.rival))}</strong><small>${[resultado(p), fechaDe(p)].filter(Boolean).join(' · ')}</small></span><button data-k="${h(k)}">${tx('Ver')}</button><button data-mazos="${h(k)}">${tx('Corregir mazos')}</button></li>`).join('')}</ul></details>`; }).join('')
+      + `<p class="ayuda">${tx('En total: {0}, {1} y {2}.', cuantas(total.ganadas + total.perdidas + total.sinFinal, '{0} partida', '{0} partidas'), cuantas(total.ganadas, '{0} victoria', '{0} victorias'), cuantas(total.perdidas, '{0} derrota', '{0} derrotas'))} ${tx('El historial no dice el mazo: se nombra por el Pokémon que más daño hizo. Si no acierta, puedes corregirlo.')}</p>`);
+  }
+  const n = [...l.values()].flatMap(caras).filter(Boolean), marca = n.join();
+  if (marca !== figurasRepaso) { figurasRepaso = marca; traerFiguras(n).then(() => { if ($('repaso').open) pintarRepaso(); }); }
+}
+const abrirRepaso = () => { parar(); $('msgRep').textContent = ''; if ($('biblioteca').open) $('biblioteca').close(); $('repaso').showModal(); pintarRepaso(); $('repaso').scrollTop = 0; };
+$('iniRepaso').onclick = $('bibRepaso').onclick = abrirRepaso;
+$('repNotas').onclick = () => { filtro.vista = 'notas'; pintarRepaso(); }; $('repDuelos').onclick = () => { filtro.vista = 'duelos'; pintarRepaso(); };
+$('repMio').onchange = e => { filtro.mio = e.target.value; pintarRepaso(); }; $('repRival').onchange = e => { filtro.rival = e.target.value; pintarRepaso(); };
+$('repTipos').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { filtro.clase = b.dataset.c; pintarRepaso(); $('repTipos').querySelector(`[data-c="${filtro.clase}"]`).focus(); } };
+$('repC').addEventListener('toggle', e => { if (e.target.dataset.m !== undefined) abiertos[e.target.open ? 'add' : 'delete'](e.target.dataset.m); }, true);
+$('repC').onclick = async e => {
+  const d = e.target.closest('button')?.dataset; if (!d) return; if (d.mazos) return abrirMazos(d.mazos);
+  $('msgRep').textContent = ''; const bien = d.l ? await abrirEn(d.k, +d.l) : await abrirGuardada(d.k);
+  if (bien) { $('repaso').close(); verInicio(false); } else $('msgRep').textContent = tx('No se ha podido abrir la partida. Inténtalo de nuevo.');
+};
+// Corregir los mazos de una partida. Se sugieren los Pokémon que salieron y los nombres ya usados
+let conMazos = '';
+async function abrirMazos(k) {
+  const p = almacen.partidas.get(k); if (!p) return; conMazos = k; $('msgMaz').textContent = '';
+  $('mazP').textContent = [tx('Contra {0}', p.rival), fechaDe(p)].filter(Boolean).join(' · ');
+  const poner = salen => ['mazL0', 'mazL1'].forEach((i, n) => { $(i).innerHTML = distintos([...(salen[n] ?? []), ...[...almacen.partidas.values()].map(x => mazosDe(x)[n])]).map(x => `<option value="${h(x)}"></option>`).join(''); });
+  ['mazMio', 'mazRival'].forEach((i, n) => { $(i).value = p.mazos?.[n] ?? ''; $(i).placeholder = tx('Automático: {0}', p.pokemon?.[n] || '–'); }); poner([]); $('mazos').showModal();
+  const t = await almacen.texto(k).catch(() => null); if (!t || conMazos !== k) return;
+  const salen = {}; for (const { estado: s } of calcular(leer(t)).pasos) for (const [j, x] of Object.entries(s.jugadores)) for (const q of [x.activo, ...x.banca]) if (q) (salen[j] ??= new Set()).add(soloNombre(q.nombre));
+  poner([p.yo, p.rival].map(j => [...(salen[j] ?? [])]));
+}
+$('mazF').onsubmit = async e => {
+  e.preventDefault(); $('mazOk').disabled = true; $('msgMaz').textContent = '';
+  try { await almacen.mazos(conMazos, [$('mazMio').value.trim(), $('mazRival').value.trim()]); $('mazos').close(); listar(); } catch (x) { $('msgMaz').textContent = tx(x.message); } finally { $('mazOk').disabled = false; }
+};
 
 $('recAbre').onclick = async () => { const u = ultima(); if (!u) return; if ((R && id === u[0]) || await abrirGuardada(u[0])) verInicio(false); else $('iniMsg').textContent = tx('No se ha podido abrir la partida. Inténtalo de nuevo.'); };
 $('recLista').onclick = () => $('partidas').click();
